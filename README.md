@@ -4,7 +4,7 @@
 
 Version **0.6.0** uses **uxml-preview ^0.9.0**.
 
-![UXML Preview 0.5.0: open the preview to the side, edit and save, switch between Game screen and Editor screen, use a project font asset, and read the diagnostics panel.](docs/media/vscode-uxml-preview-0.5.0.gif)
+![UXML Preview 0.6.0: type USS beside the preview, see SVG icons drawn through prepareSvg, a rejected SVG reported in Coverage notes, and Unity 6.7 box-shadow, gradients and gap.](docs/media/vscode-uxml-preview-0.6.0.gif)
 
 Preview composed Template/Instance UXML in VS Code without opening Unity, and
 catch `element-name` override typos that Unity silently ignores. Layout is calculated by
