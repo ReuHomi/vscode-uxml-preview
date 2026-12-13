@@ -85,3 +85,6 @@ UI 서버가 열려 있을 때의 문제인데 이 레포는 vitest run만 쓴�
 
 - Static SVG: done in 0.6.0 (`prepareSvg` in the asset round trip; user decision 2026-12-13).
 
+- SVG read size (Astra re-audit, 2026-12-14, not a release blocker): `assetValue` reads the
+  whole file, then applies the 1 MiB limit. Decoding and parsing are bounded; the read is not.
+  Check the size with `stat` before reading, or read at most 1 MiB + 1 bytes.
