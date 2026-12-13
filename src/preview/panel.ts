@@ -496,6 +496,7 @@ export class PreviewPanel implements vscode.Disposable {
         projectRoot: request.projectRoot,
         resolvePath: (assetPath) => this.resolveAsset(assetPath, request.projectRoot),
         resolveIndexedPath: (filePath) => this.resolveAssetFile(filePath),
+        readFile: async (filePath) => vscode.workspace.fs.readFile(vscode.Uri.file(filePath)),
       });
       if (result === null || this.disposed || this.lastRequest !== claimed) return;
       current = result.request;

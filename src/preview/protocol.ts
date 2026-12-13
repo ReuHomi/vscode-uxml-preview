@@ -1,3 +1,4 @@
+import type { ImageAsset } from 'uxml-preview';
 /**
  * Purpose:  the only vocabulary the host and the webview share.
  * Ensures:  every render input crosses in one message, so the webview never
@@ -22,8 +23,11 @@ export interface RenderRequest {
   readonly assetDiagnostics: readonly AssetDiagnostic[];
   /** Host facts discovered while resolving imports; shown in the fixable group. */
   readonly importDiagnostics: readonly ImportDiagnostic[];
-  /** `(path, form)` to a webview URI resolved after the discovery render. */
-  readonly assets: Record<string, string>;
+  /**
+   * `(path, form)` to a webview URI resolved after the discovery render, or, for an SVG, the image the
+   * core's `prepareSvg` rebuilt (a data URL with its size). The original SVG URI is never sent.
+   */
+  readonly assets: Record<string, string | ImageAsset>;
   /** False on discovery render, true after the one permitted asset round trip. */
   readonly assetsResolved: boolean;
   readonly fonts: Record<string, FontResolution>;
@@ -86,7 +90,7 @@ export interface FontResolution {
 
 export interface AssetDiagnostic {
   readonly source: 'host';
-  readonly kind: 'guid-index' | 'guid-index-skipped' | 'asset-path-stale' | 'guid-unresolved' | 'package-cache-skipped' | 'resource-ambiguous' | 'resource-unresolved' | 'resource-unsupported' | 'font-unresolved' | 'font-unsupported' | 'font-load-failed';
+  readonly kind: 'guid-index' | 'guid-index-skipped' | 'asset-path-stale' | 'guid-unresolved' | 'package-cache-skipped' | 'resource-ambiguous' | 'resource-unresolved' | 'resource-unsupported' | 'svg-refused' | 'font-unresolved' | 'font-unsupported' | 'font-load-failed';
   readonly message: string;
   readonly reason?: undefined;
   /** Failed path this explains. No path means panel-wide host information. */

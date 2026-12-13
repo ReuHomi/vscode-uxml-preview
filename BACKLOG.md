@@ -83,7 +83,5 @@ UI 서버가 열려 있을 때의 문제인데 이 레포는 vitest run만 쓴�
 
 ## uxml-preview 0.9.0 follow-up
 
-- Static SVG: the core's optional `uxml-preview/svg` entry (`prepareSvg`) checks an SVG before a host
-  supplies it as an image URL. The extension still passes `.svg` files as webview URIs. Reading the file,
-  calling `prepareSvg` and reporting a refusal in the diagnostics panel is not done yet (needs a decision).
+- Static SVG: done in 0.6.0 (`prepareSvg` in the asset round trip; user decision 2026-12-13).
 
