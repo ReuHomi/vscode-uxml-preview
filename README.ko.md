@@ -2,7 +2,7 @@
 
 # Unity UI Toolkit용 UXML Preview
 
-버전 **0.5.0**은 **uxml-preview ^0.8.0**을 사용한다.
+버전 **0.6.0**은 **uxml-preview ^0.9.0**을 사용한다.
 
 ![UXML Preview 0.5.0: 옆에 미리보기 열기, 수정 후 저장, 게임 화면과 에디터 화면 전환, 프로젝트 글꼴 에셋 사용, 진단 패널 읽기.](docs/media/vscode-uxml-preview-0.5.0.gif)
 
@@ -17,14 +17,15 @@ Unity가 조용히 무시하는 `element-name` 오타를 짚는다. 레이아웃
 `TextField`, `Slider`, `SliderInt`, `Toggle`, `RadioButton`, `ProgressBar`,
 `TextElement`, `RepeatButton`의 15종을 지원한다.
 TextField의 커서·선택 표시는 그리지 않고, RepeatButton은 버튼 모양이 아닌 맨 글자로
-보이며, 스크롤바는 그리지 않는다.
+보이며, 스크롤바는 그리지 않는다. SVG 에셋은 코어의 `prepareSvg`를 거친다.
+허용된 정적 범위를 벗어난 SVG는 대체 이미지로 그리고 Coverage notes에 표시한다.
 그 밖의 컨트롤은 평범한 상자로 대체하고 진단 패널에 표시한다. 지원하지 못한
 내용을 조용히 숨기지 않는다.
 
 `Template` 선언과 `Instance` 사용을 조합한다. 중첩 템플릿, 템플릿 로컬
-스타일시트, `style` 이외의 `AttributeOverrides`도 포함한다. 슬롯은 의도적으로
-지원하지 않는다. 슬롯 자식은 배치하지 않고, 진단 패널에 슬롯 정의와 빠진
-자식을 함께 표시한다.
+스타일시트, `style` 이외의 `AttributeOverrides`도 포함한다. `Instance`의 자식은
+Unity 6.7과 같이 `slot`이나 `content-container`에 배치한다. 슬롯을 찾지 못한
+자식은 content container에 들어가고, 진단 패널에 Unity와 같은 메시지를 표시한다.
 Unity는 import 중 `style` AttributeOverride를 무시하므로 미리보기에서도 적용하지
 않고 `override-style-ignored`로 알린다. `element-name`이 실제 이름과 맞지 않으면
 `override-target-missing`에 해당 인스턴스 스코프의 실제 이름 목록을 함께 표시한다.
@@ -100,7 +101,7 @@ UXML 문서나 해석에 성공한 임포트 스타일시트를 저장하면 미
 처음 미리보기를 열 때 한 번 안내하며 에디터 테마로 바꾸는 버튼을 제공한다.
 강제로 켠 `disabled` 상태는 더 이상 흐리게 하지 않으며, 작성한 `enabled="false"`는
 여전히 흐리게 한다. 글꼴 폴백은 렌더러 차이로 세고, 코어가 좌표에 영향을 준다고
-알리면 레이아웃 안내를 표시한다. `-unity-font-definition`이 참조하는 프로젝트 글꼴은 Unity 프로젝트에서 해석한다. Text Core 폰트 에셋은 `uxml-preview` 0.8.0으로 읽어 원본 글꼴과 FaceInfo를 쓴다. TextMeshPro 에셋과 `.ttc` 글꼴은 읽지 않고 진단 패널에 표시하며, 그때는 브라우저 글꼴을 쓴다.
+알리면 레이아웃 안내를 표시한다. `-unity-font-definition`이 참조하는 프로젝트 글꼴은 Unity 프로젝트에서 해석한다. Text Core 폰트 에셋은 `uxml-preview`로 읽어 원본 글꼴과 FaceInfo를 쓴다. TextMeshPro 에셋과 `.ttc` 글꼴은 읽지 않고 진단 패널에 표시하며, 그때는 브라우저 글꼴을 쓴다.
 
 `uxmlPreview.projectRoot`는 `Assets`, `Packages`, `ProjectSettings`가 들어 있는
 Unity 프로젝트 디렉터리다. `project://` 경로, `/Assets` 경로, 패키지 경로,
