@@ -73,6 +73,8 @@ export function diagnosticGroup(kind: WarningKind): 'A' | 'B' | 'C' {
     case 'template-slot-unsupported':
       return 'B';
     case 'version-dependent':
+    // core 0.9.0: the :root notice. Its reason (matches-unity) sends it to D before this.
+    case 'uss-differs-from-css':
       return 'C';
     default:
       return assertNever(kind);

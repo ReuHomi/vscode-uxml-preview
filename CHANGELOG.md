@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (0.6.0, with uxml-preview 0.9.0)
+
+### Changed
+
+- Handle the core's new warning kind `uss-differs-from-css` (the `:root` notice). Its reason,
+  `matches-unity`, already puts it under Notes; the kind alone is grouped with version notes.
+  This needs `uxml-preview@^0.9.0`; the dependency is raised when the core is published.
+
 ## 0.5.0 - 2026-11-19
 
 ### Changed

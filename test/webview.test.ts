@@ -1017,7 +1017,8 @@ guid: ${GUID}
       const outer = document.querySelector<HTMLDetailsElement>('#warnings > details')!;
       expect(outer.querySelector(':scope > summary')!.textContent)
         .toBe('1920 × 1080 · 0 coverage notes · 3 known divergences');
-      expect(outer.querySelector('[data-group="D"]')!.textContent).toContain('version-dependent');
+      // core 0.9.0 (U2): the :root notice has its own kind; it was version-dependent.
+      expect(outer.querySelector('[data-group="D"]')!.textContent).toContain('uss-differs-from-css');
     });
 
     it('posts a reveal for the declaration when a warning with at is clicked', async () => {
