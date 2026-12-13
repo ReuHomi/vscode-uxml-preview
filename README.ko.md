@@ -18,14 +18,14 @@ Unity가 조용히 무시하는 `element-name` 오타를 짚는다. 레이아웃
 `TextElement`, `RepeatButton`의 15종을 지원한다.
 TextField의 커서·선택 표시는 그리지 않고, RepeatButton은 버튼 모양이 아닌 맨 글자로
 보이며, 스크롤바는 그리지 않는다. SVG 에셋은 코어의 `prepareSvg`를 거친다.
-허용된 정적 범위를 벗어난 SVG는 대체 이미지로 그리고 Coverage notes에 표시한다.
+허용된 정적 범위를 벗어난 SVG는 대체 이미지로 그려지며 Coverage notes에 표시된다.
 그 밖의 컨트롤은 평범한 상자로 대체하고 진단 패널에 표시한다. 지원하지 못한
 내용을 조용히 숨기지 않는다.
 
 `Template` 선언과 `Instance` 사용을 조합한다. 중첩 템플릿, 템플릿 로컬
 스타일시트, `style` 이외의 `AttributeOverrides`도 포함한다. `Instance`의 자식은
-Unity 6.7과 같이 `slot`이나 `content-container`에 배치한다. 슬롯을 찾지 못한
-자식은 content container에 들어가고, 진단 패널에 Unity와 같은 메시지를 표시한다.
+Unity 6.7과 동일하게 `slot`이나 `content-container`에 배치된다. 슬롯을 찾지 못한
+자식은 content container에 들어가며, 진단 패널에 Unity와 같은 메시지가 표시된다.
 Unity는 import 중 `style` AttributeOverride를 무시하므로 미리보기에서도 적용하지
 않고 `override-style-ignored`로 알린다. `element-name`이 실제 이름과 맞지 않으면
 `override-target-missing`에 해당 인스턴스 스코프의 실제 이름 목록을 함께 표시한다.
