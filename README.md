@@ -26,7 +26,7 @@ diagnostics panel; unsupported content is not silently hidden.
 `Template` declarations and `Instance` uses are composed, including nested
 templates, template-local stylesheets, and non-style `AttributeOverrides`.
 Children of an `Instance` are placed in its `slot` or `content-container` as
-Unity 6.7 does. A child whose slot is not found goes to the content container,
+in Unity 6.7. A child whose slot is not found goes to the content container,
 and the diagnostics panel shows Unity's message for it.
 Unity ignores `style` AttributeOverrides during import, so the preview leaves
 them unapplied and reports `override-style-ignored`. A missing `element-name`
