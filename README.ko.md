@@ -4,7 +4,7 @@
 
 버전 **0.6.0**은 **uxml-preview ^0.9.0**을 사용한다.
 
-![UXML Preview 0.5.0: 옆에 미리보기 열기, 수정 후 저장, 게임 화면과 에디터 화면 전환, 프로젝트 글꼴 에셋 사용, 진단 패널 읽기.](docs/media/vscode-uxml-preview-0.5.0.gif)
+![UXML Preview 0.6.0: 미리보기 옆에서 USS를 입력하면 prepareSvg를 거친 SVG 아이콘이 그려지고, 거부된 SVG는 Coverage notes에 표시되며, Unity 6.7의 box-shadow·그라디언트·gap이 적용된다.](docs/media/vscode-uxml-preview-0.6.0.gif)
 
 Unity를 열지 않고 VS Code에서 Template/Instance로 조립된 UXML을 미리 보고,
 Unity가 조용히 무시하는 `element-name` 오타를 짚는다. 레이아웃은 UI Toolkit이 사용하는 레이아웃 엔진 Yoga를 쓰는
