@@ -5,7 +5,7 @@ import type { ImageAsset } from 'uxml-preview';
 import { buildGuidIndex } from 'uxml-preview/unity-project';
 import type { GuidIndex } from 'uxml-preview/unity-project';
 import { packageCacheNotSearched } from './imports';
-import { assetKey, type AssetDiagnostic, type AssetReference, type RenderRequest } from './protocol';
+import { assetKey, type AssetDiagnostic, type AssetForm, type AssetReference, type RenderRequest } from './protocol';
 
 export { assetKey } from './protocol';
 
@@ -61,6 +61,7 @@ const SVG_MAX_BYTES = 1024 * 1024;
 async function assetValue(
   resolved: ResolvedAsset,
   reference: string,
+  form: AssetForm,
   options: AssetResolutionOptions,
   diagnostics: AssetDiagnostic[],
 ): Promise<string | ImageAsset | null> {
@@ -70,6 +71,7 @@ async function assetValue(
       'svg-refused',
       `prepareSvg refused ${resolved.filePath} (${reason}: ${detail}). This preview draws only a static SVG subset; a placeholder is drawn instead.`,
       reference,
+      form,
     ));
     return null;
   };
@@ -154,8 +156,8 @@ function assetGuid(reference: string): string | null {
   }
 }
 
-function diagnostic(kind: AssetDiagnostic['kind'], message: string, assetPath?: string): AssetDiagnostic {
-  return { source: 'host', kind, message, ...(assetPath === undefined ? {} : { path: assetPath }) };
+function diagnostic(kind: AssetDiagnostic['kind'], message: string, assetPath?: string, form?: AssetForm): AssetDiagnostic {
+  return { source: 'host', kind, message, ...(assetPath === undefined ? {} : { path: assetPath }), ...(form === undefined ? {} : { form }) };
 }
 
 export async function resolveAssetRoundTrip(
@@ -206,7 +208,7 @@ export async function resolveAssetRoundTrip(
         continue;
       }
       const resolved = await options.resolveIndexedPath(selected.filePath);
-      const value = resolved === null ? null : await assetValue(resolved, assetPath, options, diagnostics);
+      const value = resolved === null ? null : await assetValue(resolved, assetPath, 'resource', options, diagnostics);
       if (resolved !== null && value === null) continue;
       if (resolved === null) {
         diagnostics.push(diagnostic(
@@ -230,7 +232,7 @@ export async function resolveAssetRoundTrip(
 
     const resolved = await options.resolvePath(assetPath);
     if (resolved !== null) {
-      const value = await assetValue(resolved, assetPath, options, diagnostics);
+      const value = await assetValue(resolved, assetPath, form, options, diagnostics);
       if (value !== null) {
         assets[assetKey(assetPath, form)] = value;
         if (typeof value === 'string') resourceRoots.add(path.dirname(resolved.filePath));
@@ -277,7 +279,7 @@ export async function resolveAssetRoundTrip(
         ));
         continue;
       }
-      const value = await assetValue(resolved, reference, options, diagnostics);
+      const value = await assetValue(resolved, reference, 'url', options, diagnostics);
       if (value !== null) {
         assets[assetKey(reference, 'url')] = value;
         if (typeof value === 'string') resourceRoots.add(path.dirname(resolved.filePath));

@@ -95,6 +95,8 @@ export interface AssetDiagnostic {
   readonly reason?: undefined;
   /** Failed path this explains. No path means panel-wide host information. */
   readonly path?: string;
+  /** With `path`: the reference form it explains, where one form fails and another may not (svg-refused). */
+  readonly form?: AssetForm;
 }
 
 export interface ImportDiagnostic {
