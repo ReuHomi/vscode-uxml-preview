@@ -1,5 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { prepareSvg } from 'uxml-preview/svg';
+import type { ImageAsset } from 'uxml-preview';
 import { buildGuidIndex } from 'uxml-preview/unity-project';
 import type { GuidIndex } from 'uxml-preview/unity-project';
 import { packageCacheNotSearched } from './imports';
@@ -41,6 +43,54 @@ interface AssetResolutionOptions {
   readonly resolveIndexedPath: (filePath: string) => Promise<ResolvedAsset | null>;
   readonly buildGuidIndex?: typeof buildGuidIndex;
   readonly buildResourceIndex?: typeof buildResourceIndex;
+  /** Reads an `.svg` that resolved, so it can pass through `prepareSvg`. No other format is read. */
+  readonly readFile?: (filePath: string) => Promise<Uint8Array>;
+}
+
+/** core docs/static-svg.md: 1 MiB of UTF-8 input; limit the bytes before decoding. */
+const SVG_MAX_BYTES = 1024 * 1024;
+
+/**
+ * Purpose:      the value the webview gets for a resolved file. An SVG is never sent as its file URI:
+ *               the core's `prepareSvg` rebuilds it from the static subset it permits (static-svg.md,
+ *               "Do not give a refused original URL to the renderer").
+ * Deps/Effects: reads the file through `readFile` (SVG only). A refusal returns `null` and pushes one
+ *               `svg-refused` diagnostic carrying the core's reason and detail unchanged; the webview then
+ *               misses the asset and the core draws its placeholder.
+ */
+async function assetValue(
+  resolved: ResolvedAsset,
+  reference: string,
+  options: AssetResolutionOptions,
+  diagnostics: AssetDiagnostic[],
+): Promise<string | ImageAsset | null> {
+  if (path.extname(resolved.filePath).toLowerCase() !== '.svg') return resolved.uri;
+  const refuse = (reason: string, detail: string): null => {
+    diagnostics.push(diagnostic(
+      'svg-refused',
+      `prepareSvg refused ${resolved.filePath} (${reason}: ${detail}). This preview draws only a static SVG subset; a placeholder is drawn instead.`,
+      reference,
+    ));
+    return null;
+  };
+  let bytes: Uint8Array;
+  try {
+    if (options.readFile === undefined) return refuse('invalid', 'the file could not be read');
+    bytes = await options.readFile(resolved.filePath);
+  } catch {
+    return refuse('invalid', 'the file could not be read');
+  }
+  if (bytes.byteLength > SVG_MAX_BYTES) return refuse('limit', 'bytes');
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return refuse('invalid', 'not UTF-8');
+  }
+  const result = prepareSvg(text);
+  if (!result.ok) return refuse(result.reason, result.detail);
+  const { ok: _ok, ...image } = result;
+  return image;
 }
 
 const WEBVIEW_IMAGE_EXTENSIONS = new Set([
@@ -156,6 +206,8 @@ export async function resolveAssetRoundTrip(
         continue;
       }
       const resolved = await options.resolveIndexedPath(selected.filePath);
+      const value = resolved === null ? null : await assetValue(resolved, assetPath, options, diagnostics);
+      if (resolved !== null && value === null) continue;
       if (resolved === null) {
         diagnostics.push(diagnostic(
           'resource-unsupported',
@@ -164,8 +216,8 @@ export async function resolveAssetRoundTrip(
         ));
         continue;
       }
-      assets[assetKey(assetPath, form)] = resolved.uri;
-      resourceRoots.add(path.dirname(resolved.filePath));
+      assets[assetKey(assetPath, form)] = value!;
+      if (typeof value === 'string') resourceRoots.add(path.dirname(resolved.filePath));
       if (supported.length > 1) {
         diagnostics.push(diagnostic(
           'resource-ambiguous',
@@ -178,8 +230,11 @@ export async function resolveAssetRoundTrip(
 
     const resolved = await options.resolvePath(assetPath);
     if (resolved !== null) {
-      assets[assetKey(assetPath, form)] = resolved.uri;
-      resourceRoots.add(path.dirname(resolved.filePath));
+      const value = await assetValue(resolved, assetPath, options, diagnostics);
+      if (value !== null) {
+        assets[assetKey(assetPath, form)] = value;
+        if (typeof value === 'string') resourceRoots.add(path.dirname(resolved.filePath));
+      }
       continue;
     }
     const packageNote = packageCacheNotSearched(assetPath);
@@ -222,8 +277,11 @@ export async function resolveAssetRoundTrip(
         ));
         continue;
       }
-      assets[assetKey(reference, 'url')] = resolved.uri;
-      resourceRoots.add(path.dirname(resolved.filePath));
+      const value = await assetValue(resolved, reference, options, diagnostics);
+      if (value !== null) {
+        assets[assetKey(reference, 'url')] = value;
+        if (typeof value === 'string') resourceRoots.add(path.dirname(resolved.filePath));
+      }
       diagnostics.push(diagnostic(
         'asset-path-stale',
         `The written asset path could not be found, but its GUID resolved. The UXML/USS path is stale: ${reference} -> ${resolved.filePath}`,

@@ -4,6 +4,12 @@
 
 ### Changed
 
+- An SVG asset now goes through the core's `prepareSvg` (`uxml-preview/svg`) before the
+  preview draws it. The webview receives the rebuilt image, never the original file. An SVG
+  outside the static subset the core permits is drawn as the placeholder and listed under
+  Coverage notes with the core's reason and detail. Only `.svg` files are read; a file over
+  1 MiB is refused before it is decoded. (Review pending: wording.)
+
 - Handle the core's new warning kind `uss-differs-from-css` (the `:root` notice). Its reason,
   `matches-unity`, already puts it under Notes; the kind alone is grouped with version notes.
   This needs `uxml-preview@^0.9.0`; the dependency is raised when the core is published.

@@ -99,6 +99,11 @@ export function diagnosticGroups(
   const unsupportedResources = new Set(hostDiagnostics
     .filter(({ kind, path }) => kind === 'resource-unsupported' && path !== undefined)
     .map(({ path }) => path!));
+  // A refused SVG is outside the static subset this preview draws, not a broken path: the core's
+  // unresolved-asset line for it goes with the refusal, whatever its form.
+  const refusedSvgs = new Set(hostDiagnostics
+    .filter(({ kind, path }) => kind === 'svg-refused' && path !== undefined)
+    .map(({ path }) => path!));
   const addActionable = (line: ActionableLine): void => {
     const item = line.path === undefined
       ? undefined
@@ -131,12 +136,16 @@ export function diagnosticGroups(
       groups.B.push(line);
       continue;
     }
+    if (line.kind === 'asset-unresolved' && line.path !== undefined && refusedSvgs.has(line.path)) {
+      groups.B.push(line);
+      continue;
+    }
     const group = diagnosticGroup(line.kind);
     if (group === 'A') addActionable(line);
     else groups[group].push(line);
   }
   for (const diagnostic of hostDiagnostics) {
-    if (diagnostic.kind === 'resource-unsupported') {
+    if (diagnostic.kind === 'resource-unsupported' || diagnostic.kind === 'svg-refused') {
       groups.B.push(diagnostic);
       continue;
     }
