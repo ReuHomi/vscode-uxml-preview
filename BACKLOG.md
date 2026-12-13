@@ -80,3 +80,10 @@ UI 서버가 열려 있을 때의 문제인데 이 레포는 vitest run만 쓴�
 - 고치지 않은 이유: `connect-src data:`를 열면 CSP가 넓어진다. 오류 없이 도는
   폴백에 기대는 상태를 어떻게 할지는 사람이 정한다. `wasm-unsafe-eval`은 건드리지
   마라(`csp.ts` 머리말).
+
+## uxml-preview 0.9.0 follow-up
+
+- Static SVG: the core's optional `uxml-preview/svg` entry (`prepareSvg`) checks an SVG before a host
+  supplies it as an image URL. The extension still passes `.svg` files as webview URIs. Reading the file,
+  calling `prepareSvg` and reporting a refusal in the diagnostics panel is not done yet (needs a decision).
+
