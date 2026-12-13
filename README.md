@@ -2,9 +2,9 @@
 
 # UXML Preview for Unity UI Toolkit
 
-Version **0.5.0** uses **uxml-preview ^0.8.0**.
+Version **0.6.0** uses **uxml-preview ^0.9.0**.
 
-![UXML Preview 0.5.0: open the preview to the side, edit and save, switch between Game screen and Editor screen, use a project font asset, and read the diagnostics panel.](docs/media/vscode-uxml-preview-0.5.0.gif)
+![UXML Preview 0.6.0: type USS beside the preview, see SVG icons drawn through prepareSvg, a rejected SVG reported in Coverage notes, and Unity 6.7 box-shadow, gradients and gap.](docs/media/vscode-uxml-preview-0.6.0.gif)
 
 Preview composed Template/Instance UXML in VS Code without opening Unity, and
 catch `element-name` override typos that Unity silently ignores. Layout is calculated by
@@ -18,13 +18,16 @@ The renderer supports 15 controls: `VisualElement`, `Label`, `Button`, `Image`,
 `ScrollView`, `GroupBox`, `Box`, `TextField`, `Slider`, `SliderInt`, `Toggle`,
 `RadioButton`, `ProgressBar`, `TextElement`, and `RepeatButton`.
 TextField does not show a caret or selection; RepeatButton is plain text, not a
-button shape; scrollbars are not drawn. Other controls are replaced by plain boxes and reported in the
+button shape; scrollbars are not drawn. SVG assets go through the core's
+`prepareSvg`; an SVG outside its static subset is drawn as a placeholder and
+listed under Coverage notes. Other controls are replaced by plain boxes and reported in the
 diagnostics panel; unsupported content is not silently hidden.
 
 `Template` declarations and `Instance` uses are composed, including nested
 templates, template-local stylesheets, and non-style `AttributeOverrides`.
-Slots remain intentionally unsupported: slot children are not placed, and the
-diagnostics panel names both the slot definitions and omitted children.
+Children of an `Instance` are placed in its `slot` or `content-container` as
+in Unity 6.7. A child whose slot is not found goes to the content container,
+and the diagnostics panel shows Unity's message for it.
 Unity ignores `style` AttributeOverrides during import, so the preview leaves
 them unapplied and reports `override-style-ignored`. A missing `element-name`
 target is reported as `override-target-missing`, including the names available
@@ -109,7 +112,7 @@ The first preview shows a one-time explanation with an editor-theme action.
 Forced `disabled` states no longer dim elements; authored `enabled="false"` still does.
 Font fallback warnings count as renderer differences; a layout notice appears when
 the core says coordinates may differ. Project fonts referenced through
-`-unity-font-definition` are resolved from the Unity project: a Text Core font asset is read through `uxml-preview` 0.8.0 and its
+`-unity-font-definition` are resolved from the Unity project: a Text Core font asset is read through `uxml-preview` and its
 source font and FaceInfo are used. TextMeshPro assets and `.ttc` fonts are not
 loaded; they are reported in the diagnostics panel and the browser font is used.
 

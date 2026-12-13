@@ -21,7 +21,7 @@ const unresolved = (source: WarningLine['source'], path: string, message: string
 });
 
 describe('diagnostic groups', () => {
-  it('classifies all seventeen warning kinds by user action', () => {
+  it('classifies all eighteen warning kinds by user action', () => {
     expect(diagnosticGroup('import-unresolved')).toBe('A');
     expect(diagnosticGroup('asset-unresolved')).toBe('A');
     expect(diagnosticGroup('malformed')).toBe('A');
@@ -39,6 +39,9 @@ describe('diagnostic groups', () => {
     expect(diagnosticGroup('package-path-not-searched')).toBe('B');
     expect(diagnosticGroup('template-slot-unsupported')).toBe('B');
     expect(diagnosticGroup('version-dependent')).toBe('C');
+    // core 0.9.0 (U2): the :root notice. Its reason (matches-unity) puts it in D first;
+    // the kind alone is a note about Unity, not something to fix.
+    expect(diagnosticGroup('uss-differs-from-css')).toBe('C');
   });
 
   it('preserves source order within groups and appends all known divergences to C', () => {

@@ -8,7 +8,7 @@ import {
   type WarningReason,
   type WarningSubject,
 } from 'uxml-preview';
-import type { AssetReference, HostDiagnostic } from '../src/preview/protocol';
+import { assetKey, type AssetDiagnostic, type AssetReference, type HostDiagnostic } from '../src/preview/protocol';
 
 export interface WarningLine {
   readonly source: 'parse' | 'render' | 'host';
@@ -73,6 +73,8 @@ export function diagnosticGroup(kind: WarningKind): 'A' | 'B' | 'C' {
     case 'template-slot-unsupported':
       return 'B';
     case 'version-dependent':
+    // core 0.9.0: the :root notice. Its reason (matches-unity) sends it to D before this.
+    case 'uss-differs-from-css':
       return 'C';
     default:
       return assertNever(kind);
@@ -97,6 +99,13 @@ export function diagnosticGroups(
   const unsupportedResources = new Set(hostDiagnostics
     .filter(({ kind, path }) => kind === 'resource-unsupported' && path !== undefined)
     .map(({ path }) => path!));
+  // A refused SVG is outside the static subset this preview draws, not a broken path: the core's
+  // unresolved-asset line for that reference goes with the refusal. A reference is (path, form):
+  // url('icon') and resource('icon') are different lookups, and one may fail while the other is
+  // refused (audit V1).
+  const refusedSvgs = new Set(hostDiagnostics
+    .filter((d): d is AssetDiagnostic => d.kind === 'svg-refused' && d.path !== undefined)
+    .map(({ path, form }) => assetKey(path!, form ?? 'url')));
   const addActionable = (line: ActionableLine): void => {
     const item = line.path === undefined
       ? undefined
@@ -129,12 +138,16 @@ export function diagnosticGroups(
       groups.B.push(line);
       continue;
     }
+    if (line.kind === 'asset-unresolved' && line.path !== undefined && refusedSvgs.has(assetKey(line.path, line.form ?? 'url'))) {
+      groups.B.push(line);
+      continue;
+    }
     const group = diagnosticGroup(line.kind);
     if (group === 'A') addActionable(line);
     else groups[group].push(line);
   }
   for (const diagnostic of hostDiagnostics) {
-    if (diagnostic.kind === 'resource-unsupported') {
+    if (diagnostic.kind === 'resource-unsupported' || diagnostic.kind === 'svg-refused') {
       groups.B.push(diagnostic);
       continue;
     }
