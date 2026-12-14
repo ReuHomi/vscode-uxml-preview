@@ -12,6 +12,8 @@ export { assetKey } from './protocol';
 export interface ResolvedAsset {
   readonly filePath: string;
   readonly uri: string;
+  /** Bytes, from the `stat` that resolved the file. When set, an SVG over the limit is refused unread. */
+  readonly size?: number;
 }
 
 export interface AssetRoundTrip {
@@ -54,9 +56,10 @@ const SVG_MAX_BYTES = 1024 * 1024;
  * Purpose:      the value the webview gets for a resolved file. An SVG is never sent as its file URI:
  *               the core's `prepareSvg` rebuilds it from the static subset it permits (static-svg.md,
  *               "Do not give a refused original URL to the renderer").
- * Deps/Effects: reads the file through `readFile` (SVG only). A refusal returns `null` and pushes one
- *               `svg-refused` diagnostic carrying the core's reason and detail unchanged; the webview then
- *               misses the asset and the core draws its placeholder.
+ * Deps/Effects: reads the file through `readFile` (SVG only), unless `resolved.size` is already over
+ *               the limit. The size check after the read stays: the file can grow between the two.
+ *               A refusal returns `null` and pushes one `svg-refused` diagnostic carrying the core's
+ *               reason and detail unchanged; the webview then misses the asset and the core draws its placeholder.
  */
 async function assetValue(
   resolved: ResolvedAsset,
@@ -75,6 +78,8 @@ async function assetValue(
     ));
     return null;
   };
+  // BACKLOG "SVG read size": refuse from the size before the read, so a large file is never loaded.
+  if (resolved.size !== undefined && resolved.size > SVG_MAX_BYTES) return refuse('limit', 'bytes');
   let bytes: Uint8Array;
   try {
     if (options.readFile === undefined) return refuse('invalid', 'the file could not be read');

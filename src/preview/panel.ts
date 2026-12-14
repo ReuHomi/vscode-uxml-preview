@@ -472,7 +472,7 @@ export class PreviewPanel implements vscode.Disposable {
     try {
       const stat = await vscode.workspace.fs.stat(fileUri);
       if ((stat.type & vscode.FileType.File) === 0) return null;
-      return { filePath, uri: this.panel.webview.asWebviewUri(fileUri).toString() };
+      return { filePath, uri: this.panel.webview.asWebviewUri(fileUri).toString(), size: stat.size };
     } catch {
       return null;
     }
