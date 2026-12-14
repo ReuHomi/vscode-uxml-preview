@@ -88,3 +88,5 @@ UI 서버가 열려 있을 때의 문제인데 이 레포는 vitest run만 쓴�
 - SVG read size (Astra re-audit, 2026-12-14, not a release blocker): `assetValue` reads the
   whole file, then applies the 1 MiB limit. Decoding and parsing are bounded; the read is not.
   Check the size with `stat` before reading, or read at most 1 MiB + 1 bytes.
+  Done after 0.6.0: the panel passes the size from the `stat` it already makes, and `assetValue`
+  refuses an SVG over 1 MiB before the read (`test/svg-read-size.test.ts`).
