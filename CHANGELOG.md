@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- An SVG over 1 MiB is now refused before the file is read. The panel already gets the
+  file size when it resolves the asset, so no extra call is made. The check after the read
+  stays, because the file can grow between the two steps.
+
 ## 0.6.0 - 2026-12-13
 
 ### Changed
