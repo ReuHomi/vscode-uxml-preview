@@ -1,85 +1,85 @@
 # Backlog
 
-## 캔버스 설정이 사용자 프로젝트에 파일을 만든다
+## The canvas setting creates a file in the user's project
 
-- 뷰어가 사용자 프로젝트에 .vscode/settings.json을 만든다 — 캔버스 크기,
-  0.4.0 이전부터. 프로젝트별 기억 여부는 사람이 정한다.
-  툴바의 캔버스 크기·Fit to panel 변경은 `ConfigurationTarget.Workspace`로
-  저장된다(`src/preview/panel.ts`). 0.4.0에서 테마 저장은 같은 문제로 반려된 뒤
-  `ConfigurationTarget.Global`로 바뀌었다(7ea57a2). 캔버스를 Global로 옮기면
-  프로젝트마다 다른 해상도를 기억하지 못하고, Workspace로 두면 "뷰어는 파일을
-  쓰지 않는다"와 어긋난다.
+- The viewer creates `.vscode/settings.json` in the user's project. This is about the canvas size and is older than
+  0.4.0. A person decides whether to remember the size per project.
+  Changes to the canvas size and to Fit to panel in the toolbar are saved with `ConfigurationTarget.Workspace`
+  (`src/preview/panel.ts`). In 0.4.0, saving the theme that way was rejected for the same problem and then changed to
+  `ConfigurationTarget.Global` (7ea57a2). If the canvas moves to Global, the viewer cannot remember a different
+  resolution for each project. If it stays in Workspace, it contradicts "the viewer does not
+  write files".
 
-## 0.3.0 이후 Template / Instance 후속
+## Template / Instance follow-ups after 0.3.0
 
-- 템플릿 내부 경고(`sourceDocument`가 있는 경고)의 클릭 이동은 0.3.1에서 뺐다.
-  그 경고의 `at` 오프셋이 엔트리 문서와 템플릿 문서 중 어느 소스를 가리키는지,
-  `at.sheet`가 어느 문서의 시트 목록을 세는지 코어에서 확인하지 않았다. 코어에
-  확인한 뒤 `(url, from)` 쌍으로 대상 파일을 정하고 케이스를 먼저 쓴다.
-  선행 조건: 코어가 경고 위치(`at`)에 시트 URL을 담아 줄 것(코어 0.6.0 과제).
-  지금은 코어 0.5.1의 `at.sheet`가 펼친 문서 기준 번호이고 엔트리 시트가 먼저
-  오기 때문에, 템플릿 시트 번호가 웹뷰의 엔트리 모델 시트 목록을 넘어 버튼이
-  생기지 않는다. 공개 계약이 아닌 내부 순서에 기대는 상태이며 b60d25b의
-  케이스가 이를 고정한다.
-- 템플릿 파일을 rename하면 기존 해석 경로만 감시하므로 새 이름을 추론하거나
-  감시하지 않는다. 엔트리의 `src`를 고치면 새 그래프를 만들고 감시를 시작한다.
-- Instance에서 원본 Template 파일로 이동하는 기능은 별도 트랙으로 둔다.
-- 외부 14문서 표본 중 템플릿을 쓰는 문서는 1개뿐이다. 외부 표본을 확대한다.
+- Click navigation for warnings inside a template (warnings that have `sourceDocument`) was left out in 0.3.1.
+  We did not check in the core whether the `at` offset of such a warning points into the entry document or into the
+  template document, or which document's sheet list `at.sheet` counts. Check this in the core, then
+  choose the target file by the `(url, from)` pair and write the cases first.
+  Precondition: the core puts the sheet URL into the warning position (`at`) (a core 0.6.0 task).
+  Now `at.sheet` in core 0.5.1 is a number in the expanded document, and the sheets of the entry come
+  first. So the number of a template sheet is past the end of the sheet list of the entry model in the webview, and no button
+  appears. This relies on an internal order and not on a public contract. The case in b60d25b
+  pins it.
+- When a template file is renamed, only the path that was resolved before is watched. The new name is neither guessed
+  nor watched. When `src` in the entry is changed, a new graph is built and watching starts.
+- Navigation from an Instance to the original Template file is a separate track.
+- Only 1 of the 14 external sample documents uses templates. Add more external samples.
 
-## 2026-11-01 — 배포 자동화가 필요해지면
+## 2026-11-01: if automated publishing becomes necessary
 
-0.1.0은 마켓플레이스 웹 업로드로 냈다. PAT을 쓰지 않았으므로
-2026-12-01 글로벌 PAT 폐지의 영향을 받지 않는다.
+0.1.0 was published through the Marketplace web upload. No PAT was used, so
+the retirement of global PATs on 2026-12-01 has no effect.
 
-CI에서 자동 배포가 필요해지면 그때 인증을 고른다.
-  - 조직 범위 PAT: 가장 싸지만 vsce가 "All accessible organizations"를
-    요구한다는 문서와 어긋나므로 실제로 되는지 시험이 필요하다
-  - Entra ID + 관리 ID + GitHub Actions 페더레이티드 자격 증명:
-    publisher가 개인 소유라 --azure-credential이 publish 단계에서
-    실패한 사례가 있다 (microsoft/vscode-vsce#1023)
-    페더레이티드 자격 증명은 환경 기준으로 잡는다
+Choose the authentication when CI has to publish automatically.
+  - PAT scoped to an organization: the cheapest option, but it contradicts the documentation, which says that vsce
+    requires "All accessible organizations". Test whether it works
+  - Entra ID + managed identity + GitHub Actions federated credentials:
+    there is a report that --azure-credential fails at the publish step when the publisher is owned by
+    an individual (microsoft/vscode-vsce#1023).
+    Base the federated credential on the environment
 
-Open VSX는 이 폐지와 무관하며 자체 토큰을 쓴다.
+Open VSX is not affected by this retirement and uses its own token.
 
-## Open VSX 0.2.0 반영 확인
+## Confirm that Open VSX shows 0.2.0
 
-ovsx publish가 성공했으나 버전이 inactive로 표시됐다.
-Open VSX에 게시 성공 후 버전이 활성화되지 않는 백엔드 이슈가
-보고된 바 있다 (eclipse-openvsx/openvsx#1718).
-며칠 뒤 API로 재확인하고, 여전히 안 보이면 이슈를 연다.
-재게시는 "already published but inactive"로 막히므로 시도하지 마라.
+ovsx publish succeeded, but the version was shown as inactive.
+A backend issue in which a version does not become active after a successful publish to Open VSX
+has been reported (eclipse-openvsx/openvsx#1718).
+Check again through the API in a few days, and open an issue if the version is still not visible.
+Do not try to publish again: it is blocked with "already published but inactive".
 
-## 개발 의존성 업그레이드 (0.1.0 배포 후)
+## Upgrade the development dependencies (after the 0.1.0 release)
 
-npm audit --omit=dev 는 0건이다. 배포물에는 영향이 없다.
-전부 vitest/vite/esbuild 개발 도구 체인이고, vitest Critical은
-UI 서버가 열려 있을 때의 문제인데 이 레포는 vitest run만 쓴다.
+npm audit --omit=dev reports 0 findings. The published package is not affected.
+All findings are in the vitest/vite/esbuild development toolchain. The vitest Critical is a problem
+only while the UI server is open, and this repository uses only vitest run.
 
-해소하려면 vitest 2 → 4 메이저 업그레이드가 필요하다.
-90건의 테스트가 걸려 있으므로 배포 직후 별도 작업으로 한다.
-배포 직전에 테스트 러너를 바꾸면, 깨졌을 때 원인이 배포 준비인지
-러너인지 구분할 수 없다.
+The fix needs a major upgrade, vitest 2 → 4.
+90 tests depend on it, so do it as a separate task right after the release.
+If the test runner changes right before a release and something breaks, you cannot tell whether the cause is
+the release preparation or the runner.
 
-착수 시: happy-dom 통합 테스트 3건과 타입 테스트가 먼저 깨질 자리다.
+When you start: the 3 happy-dom integration tests and the type tests are the places that will break first.
 
-## 웹뷰 CSP가 Yoga의 wasm data: 요청을 막는다 (0.4.0에서도 동일)
+## The webview CSP blocks the wasm data: request of Yoga (the same in 0.4.0)
 
-- 웹뷰 콘솔에 `Connecting to 'data:application/octet-stream;base64,…' violates the
-  following Content Security Policy directive: "default-src 'none'"`와
-  `Fetch API cannot load data:…`가 한 번 찍힌다. `connect-src`를 따로 두지 않아
-  `default-src`로 막힌 것이다(`src/preview/csp.ts`).
-- 0.5.0 빌드(코어 0.8.0)와 `v0.4.0` 태그(코어 0.7.1)를 같은 웹뷰 하니스에 올려
-  비교했다. 둘 다 같은 요청이 같은 방식으로 막혔다. 이번 릴리스에서 생긴
-  문제가 아니다(2026-11-19).
-- 렌더는 정상이다. 요청의 출처는 `yoga-layout` 3.2.1의
-  `yoga-wasm-base64-esm.js`(wasm을 data: URL로 내장한 로더)로 보이며, 막힌 뒤에도
-  레이아웃이 계산되므로 로더에 폴백이 있는 것으로 보인다. 폴백 경로는 읽어
-  확인하지 않았다.
-- 확인하지 않은 것: 실제 VS Code 웹뷰 콘솔에서도 같은 오류가 나는지(하니스는
-  일반 브라우저에 같은 HTML과 CSP를 올린 것이다).
-- 고치지 않은 이유: `connect-src data:`를 열면 CSP가 넓어진다. 오류 없이 도는
-  폴백에 기대는 상태를 어떻게 할지는 사람이 정한다. `wasm-unsafe-eval`은 건드리지
-  마라(`csp.ts` 머리말).
+- The webview console shows `Connecting to 'data:application/octet-stream;base64,…' violates the
+  following Content Security Policy directive: "default-src 'none'"` and
+  `Fetch API cannot load data:…` once. There is no separate `connect-src`, so
+  `default-src` blocks the request (`src/preview/csp.ts`).
+- We loaded the 0.5.0 build (core 0.8.0) and the `v0.4.0` tag (core 0.7.1) into the same webview harness and
+  compared them. In both, the same request was blocked in the same way. This release did not
+  cause the problem (2026-11-19).
+- The render is correct. The request seems to come from
+  `yoga-wasm-base64-esm.js` in `yoga-layout` 3.2.1 (a loader that embeds the wasm as a data: URL). The layout is
+  still calculated after the block, so the loader seems to have a fallback. We did not read the fallback path to
+  confirm it.
+- Not checked: whether the same error appears in the console of a real VS Code webview (the harness loads
+  the same HTML and CSP into a normal browser).
+- Why it is not fixed: opening `connect-src data:` widens the CSP. A person decides what to do about relying on
+  a fallback that runs without an error. Do not touch `wasm-unsafe-eval`
+  (see the header of `csp.ts`).
 
 ## uxml-preview 0.9.0 follow-up
 
