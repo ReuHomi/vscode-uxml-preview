@@ -50,6 +50,7 @@ const PROJECT_ASSETS_PREFIX = 'project://database/Assets/';
 const PROJECT_PACKAGES_PREFIX = 'project://database/Packages/';
 const ROOT_ASSETS_PREFIX = '/Assets/';
 const PACKAGES_PREFIX = 'Packages/';
+const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const GUID_ONLY = /^(?:guid:\/\/)?[0-9a-f]{32}$/i;
 
 function barePath(url: string): string {
@@ -110,7 +111,7 @@ export function resolveStylesheetPath(
     return root === undefined ? null : path.resolve(root, bare);
   }
 
-  if (/^[a-z][a-z0-9+.-]*:/i.test(bare)) return null;
+  if (URL_SCHEME.test(bare)) return null;
   return path.resolve(path.dirname(uxmlPath), bare);
 }
 
@@ -155,7 +156,7 @@ export function createStylesheetReader(
     read: async (url, from) => {
       let basePath = uxmlPath;
       const bare = barePath(url);
-      const rootFixed = /^[a-z][a-z0-9+.-]*:/i.test(bare) || bare.startsWith('/');
+      const rootFixed = URL_SCHEME.test(bare) || bare.startsWith('/');
       if (from !== null && !rootFixed) {
         const candidates = [...(pathsByUrl.get(from) ?? [])].sort();
         if (candidates.length === 0) return null;
