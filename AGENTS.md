@@ -1,96 +1,99 @@
 # vscode-uxml-preview
 
-Unity Editor 없이 VS Code에서 `.uxml`과 `.uss`를 렌더링해 보여 주는 확장이다.
-렌더링은 npm 패키지 `uxml-preview`(코어)가 한다. 이 저장소는 파일을 읽고 감시하며, webview를 띄우고, 코어의 결과를 그대로 보여 준다.
+A VS Code extension that renders `.uxml` and `.uss` files without the Unity Editor.
+The npm package `uxml-preview` (the core) does the rendering. This repository reads and watches files, opens the webview and shows the core's result as it is.
 
-이 파일은 이 저장소에서 작업하는 모든 에이전트와 사람에게 적용한다.
-외부 기여자는 영어 안내인 `CONTRIBUTING.md`를 먼저 읽는다.
+These rules apply to every agent and person who works in this repository.
+External contributors: read `CONTRIBUTING.md` first.
 
-이 파일이 규칙의 정본이다. `CLAUDE.md`는 이 파일을 불러오기만 한다. 규칙은 여기서만 고친다.
+This file is the only copy of the rules. `CLAUDE.md` only imports it. Change the rules here.
 
-## 명령어
+## Commands
 
-| 명령 | 용도 |
+| Command | Use |
 |---|---|
-| `npm ci` | 의존성 설치 |
-| `npm run verify` | 자기참조 검사, 규칙 파일 검사, 타입 검사, 테스트 |
-| `npm test -- <파일>` | 파일 하나만 테스트 |
-| `npm run build` | esbuild 번들 |
+| `npm ci` | Install the dependencies |
+| `npm run verify` | Self-reference check, rule file check, type check and all tests |
+| `npm test -- <file>` | Run one test file |
+| `npm run build` | Build the esbuild bundles |
 
-작업은 `npm run verify`와 `npm run build`가 모두 통과해야 끝난다.
-VSIX를 만들기 전에 `npm run build`를 먼저 실행한다. 패키징은 빌드를 대신 실행하지 않는다.
+A change is done when `npm run verify` and `npm run build` both pass.
+Run `npm run build` before you package a VSIX. Packaging does not run the build for you.
 
-## 절대 규칙
+## Absolute rules
 
-1. **렌더 로직을 넣지 않는다.** 파싱, 스타일 계산, 레이아웃, 좌표 보정은 코어의 일이다.
-2. **코어 코드를 복사하지 않는다.** npm 의존성으로만 쓴다. 코어를 고쳐야 하면 코어 저장소에 이슈나 PR을 올린다.
-3. **편집 기능을 만들지 않는다.** 이 확장은 뷰어다. 파일을 쓰지 않는다.
-4. **다른 확장의 영역을 침범하지 않는다.** 구문 강조, USS 검증, IntelliSense를 만들지 않는다. `createDiagnosticCollection`을 쓰지 않고 진단은 webview 안에만 그린다.
-5. **못 그린 것을 숨기지 않는다.** 폴백 요소, 해석하지 못한 경로, 미지원 속성을 사용자에게 보인다.
+1. **Do not add rendering logic.** Parsing, style calculation, layout and position fixes belong to the core.
+2. **Do not copy core code.** Use the core only as an npm dependency. If the core needs a change, open an issue or a pull request there.
+3. **Do not add editing.** This extension is a viewer. It does not write files.
+4. **Stay out of the area of other extensions.** Do not add syntax highlighting, USS validation or IntelliSense. Do not use `createDiagnosticCollection`. Show diagnostics only inside the webview.
+5. **Do not hide what could not be drawn.** Show fallback elements, unresolved paths and unsupported properties to the user.
 
-## 렌더가 틀려 보일 때
+## When the render looks wrong
 
-확장에서 값을 보정하지 않는다. USS는 CSS가 아니며, 차이는 코어가 Unity 실측으로 확정했다.
+Do not correct values in the extension. USS is not CSS, and the core settled the differences by measuring Unity.
 
-| 원인 | 표시 | 대응 |
+| Cause | Sign | What to do |
 |---|---|---|
-| 코어가 지원하지 않는 컨트롤이나 속성 | 코어가 경고를 낸다 | 그 경고가 화면에 나오는지 확인한다 |
-| 코어 버그 | 경고 없이 화면이 다르다 | 코어 저장소에 이슈를 올린다 |
-| 알려진 불일치 | `KNOWN_DIVERGENCES`에 있다 | 진단 패널에 그 항목으로 표시한다 |
+| The core does not support the control or property | The core gives a warning | Check that the warning reaches the panel |
+| A bug in the core | The picture differs without a warning | Open an issue in the core repository |
+| A known difference | It is in `KNOWN_DIVERGENCES` | Show it as that item in the diagnostics panel |
 
-## ponytail 예외 — 지우면 안 되는 것 3가지
+## Three exceptions that must stay
 
-확장은 얇을수록 좋다. 불필요한 추상화는 지운다. 다만 아래 셋은 의도해서 남긴 것이므로 지우지 않는다.
+The thinner this extension is, the better. Remove abstractions that nobody needs. The three items below look unused, but they are
+intentional. Do not remove them. Code comments call them "ponytail exceptions".
 
-### 예외 1 — 상태 인자
+### Exception 1: the state arguments
 
-`activeStates`와 `states`는 필수 인자로 둔다. 선택적(`?`)으로 바꾸지 않는다.
-코어의 상태 기능은 완성됐고 `states`를 입력하는 UI만 없다. `states`에는 그 UX가 정해질 때까지 빈 맵을 넘긴다.
+Keep `activeStates` and `states` as required arguments. Do not make them optional (`?`).
+The core's state feature is complete. Only the UI for entering `states` is missing. Pass an empty map for `states` until that UI is decided.
 
-### 예외 2 — 진단 패널
+### Exception 2: the diagnostics panel
 
-이 확장은 UXML의 일부만 그린다. 무엇을 못 그렸는지 말하지 않으면 사용자가 틀린 화면을 믿는다. 진단 패널을 줄이지 않는다.
+This extension draws only a part of UXML. If it does not say what is missing, users trust a wrong picture. Do not reduce the diagnostics panel.
 
-### 예외 3 — package.json 자기참조 CI 검사
+### Exception 3: the self-reference check in CI
 
-`package.json`에 `exports`가 있고 `name`이 의존성 이름과 같으면, Node가 코어 대신 이 패키지를 조용히 불러온다.
-이 현상은 실험으로 재현했다. `check:self-reference`를 지우지 않는다.
+If `package.json` has `exports` and its `name` equals the name of a dependency, Node silently loads this package instead of the core.
+We reproduced this in an experiment. Do not remove `check:self-reference`.
 
-## 코드 규약
+## Code conventions
 
-- `Disposable`을 만드는 곳에는 누가 해제하는지 적는다. 대상은 webview 패널, `FileSystemWatcher`, 메시지 리스너, 설정 구독, `registerCommand`다.
-- 호스트와 webview의 메시지 타입은 `src/preview/protocol.ts`에서만 정의한다. 메시지를 손으로 만들지 않는다.
-- CSP는 `src/preview/csp.ts`에서만 조립한다. 틀리면 빈 화면만 나온다.
-- 순수 계산 함수가 필요해지면 코어의 일인지 먼저 확인한다. 허용한 목록은 `docs/code-conventions.md`에 있고, 항목은 승인을 받고 늘린다.
-- 자명하지 않은 함수에만 JSDoc 헤더를 붙인다. `Purpose`, `Deps/Effects`, `Ensures`, `Requires` 순서로 쓴다.
-- 코어나 VS Code의 제약 때문에 정한 선택에는 근거를 주석으로 남긴다.
-- 코어의 경고 문구를 그대로 보여 준다. 새 문구를 짓지 않는다.
-- 진단에는 확인한 사실과 숫자를 쓴다. 원인을 추측하지 않는다. 예: "Resources 폴더 3개를 검색했고 <이름>을 찾지 못했다"
+- Where you create a `Disposable`, write who disposes it. This covers the webview panel, `FileSystemWatcher`, message listeners, configuration listeners and `registerCommand`.
+- Define the message types between the host and the webview only in `src/preview/protocol.ts`. Do not build messages by hand.
+- Build the CSP only in `src/preview/csp.ts`. A mistake shows only as an empty screen.
+- If you need a pure calculation, first ask whether it belongs to the core. `docs/code-conventions.md` lists the accepted cases. Get approval before you add one.
+- Add a JSDoc header only to a function that is not self-evident. Use `Purpose`, `Deps/Effects`, `Ensures`, `Requires`, in that order.
+- When the core or VS Code forces a choice, leave the reason in a comment.
+- Show the core's warnings in the core's own words. Do not write new ones.
+- In diagnostics, write confirmed facts and numbers. Do not guess the cause. Example: "Searched 3 Resources folders and did not find <name>"
 
-## 바꾸지 않는 식별자
+## Identifiers that never change
 
-확장 ID `reuhomi.vscode-uxml-preview`, 설정 `uxmlPreview.*`, 명령 `uxmlPreview.showPreview`와 `uxmlPreview.showPreviewToSide`,
-viewType `uxmlPreview.panel`은 바꾸지 않는다. 바꾸면 사용자 설정과 열어 둔 패널이 조용히 깨진다.
+Do not change the extension ID `reuhomi.vscode-uxml-preview`, the settings `uxmlPreview.*`, the commands `uxmlPreview.showPreview` and
+`uxmlPreview.showPreviewToSide`, or the view type `uxmlPreview.panel`. A change silently breaks user settings and open panels.
 
-## 작업 방식
+## Working here
 
-- 받은 범위만 고친다. 범위 밖의 문제는 고치지 말고 보고한다.
-- 기대값은 구현보다 먼저 쓴다. 새 테스트는 구현을 되돌려 실패하는지 확인한다.
-- 머리말에 "do not edit the expectations" 또는 "구현에 맞춰 기대값을 고치지 말 것"이 있는 테스트는 고치지 않는다. 틀렸다고 판단하면 근거를 보고한다.
-- 완료 조건에는 그것을 증명하는 테스트나 검사를 적는다.
-- 결과가 이상하면 코드보다 측정 도구를 먼저 확인한다.
-- 같은 문제를 서로 다른 방법으로 3번 시도해도 안 되면 멈추고 보고한다. 막힌 층이 확장, 코어, VS Code API, 측정 도구 중 어디인지 적는다.
-- 커밋하기 전에 `git diff`를 읽고 고정 테스트와 범위 밖 파일이 바뀌지 않았는지 확인한다.
-- 커밋 메시지에는 이유를 적는다. 이모지를 쓰지 않는다.
-- 커밋, PR, 이슈에 실명, 이메일, 로컬 경로를 새로 적지 않는다.
-- 정확도 숫자는 코어의 `docs/accuracy.md`에서 확인하고 한정어와 함께 옮긴다. 기준값 확보 수는 정확도가 아니다.
+- Reply in the language of the user.
+- Write rules and contributor documents in English. When you edit another document, keep its language.
+- Change only what the task asks for. Report other problems and do not fix them.
+- Write expected values before the implementation. Break the implementation and confirm that a new test fails.
+- A test is pinned when its header says "do not edit the expectations" or "구현에 맞춰 기대값을 고치지 말 것". Do not edit it. If you think it is wrong, report the evidence.
+- For each completion condition, name the test or check that proves it.
+- If a result looks strange, check the measuring tool before the code.
+- If three different approaches to one problem fail, stop and report. Say which layer blocks you: the extension, the core, the VS Code API or the measuring tool.
+- Before you commit, read `git diff`. Confirm that no pinned test and no file outside the task changed.
+- In commit messages, explain why. Do not use emoji.
+- Do not add real names, email addresses or local paths to commits, pull requests or issues.
+- Take accuracy numbers from `docs/accuracy.en.md` in the core repository, with their qualifiers. The number of cases with a reference value is not accuracy.
 
-## 릴리스
+## Release
 
-버전과 문서 갱신, 커밋, 태그, 패키징, 검증, 배포 순서로 한다. 커밋하지 않은 상태에서 패키징하지 않는다.
-머지, 태그, 배포는 사람의 승인을 받고 한다. 레지스트리는 같은 버전을 다시 받지 않는다.
+Work in this order: update the version and documents, commit, tag, package, verify, publish. Do not package uncommitted files.
+Get the owner's approval before you merge, tag or publish. A registry does not accept the same version twice.
 
-## 보고 형식
+## Report format
 
-한 일(파일당 한 줄), 테스트(추가·통과·실패 개수와 변이 확인), 범위 밖에서 발견한 것, 판단이 필요한 것, 막힌 것을 이 순서로 적는다.
-해당 사항이 없으면 "없음"이라고 적는다.
+Report in this order: what you did (one line for each file), tests (added, passed, failed, and the mutation check), what you found outside the scope,
+what needs a decision, and what blocks you. Write "none" where there is nothing.

@@ -1,241 +1,197 @@
-# 코드 규약 — 기준과 사례
+# Code conventions: details and cases
 
-지켜야 할 규칙은 `AGENTS.md`에 있다. 이 문서는 자세한 기준과 사례를 남긴다.
+`AGENTS.md` holds the rules. This document gives the details and real cases.
 
-## 코드 규약 — LCC (Local Contract Coding)
+## Local Contract Coding (LCC)
 
-목표는 **다음 사람이 오해 없이 확장할 수 있는 코드**다. 막으려는 실패는 둘이다 —
-숨은 결합을 잘못 읽는 것, 검증되지 않은 가정 위에 쌓는 것.
+The goal is **code that the next person can extend without misunderstanding it**. We want to prevent two failures:
+reading a hidden coupling wrongly, and building on an assumption that nobody checked.
 
-이 레포에는 근거가 하나 더 있다. **리뷰는 디프만 보고 하는 경우가 많다.**
-함수 헤더가 디프에 같이 들어오면 주변 파일을 열지 않고 판독이 되고, 없으면 열어야 한다.
-헤더 네 줄이 파일 열람 여러 번을 대신한다.
+This repository has one more reason: **reviews often look only at the diff.** When the function header is in the
+diff, the reviewer can judge the change without opening the files around it. Four header lines save several file reads.
 
-### 제1원칙: 자명하지 않은 것만 적는다
+### First principle: write only what is not self-evident
 
-코드가 이미 보여주는 걸 반복하지 않는다.
-과잉 문서는 잡음이고, **읽는 쪽은 잡음을 신호만큼 성실하게 읽는다.**
+Do not repeat what the code already shows. Too much documentation is noise, and **readers take noise as seriously as signal.**
 
-붙일지 말지의 판별 질문은 이것 하나다 —
-**"이 함수를 지우고 이름만 남겼을 때, 다음 사람이 잘못 만들 여지가 있는가?"**
-없으면 붙이지 마라. 대부분의 함수에는 없다.
+One question decides whether a function needs a header:
+**"If only the name were left, could the next person build it wrongly?"**
+If not, leave the header out. Most functions do not need one.
 
-전부에 붙이는 것은 하나도 안 붙이는 것만큼 나쁘다. 전부에 있으면 어느 것이
-중요한지가 사라진다.
+A header on everything is as bad as a header on nothing. Nobody can see which one matters.
 
-### 진단은 우리가 한 일을 말한다
+### Diagnostics say what we did
 
-원인을 추측해 사용자에게 전달하지 마라. 탐색 결과를 사실대로 말하고
-판단 재료를 준다.
+Do not pass a guess about the cause to the user. Report the search as it happened and give the user what they need to judge.
 
-  나쁨: "에디터 내장 리소스일 수 있다"
-  좋음: "Resources 폴더 3개를 검색했고 <이름>을 찾지 못했다"
+- Bad: "This may be a built-in editor resource"
+- Good: "Searched 3 Resources folders and did not find <name>"
 
-추측이 틀리면 사용자가 잘못된 방향으로 간다. 특히 "우리가 못 고친다"로
-분류한 추측이 틀리면, 사용자는 1분이면 고칠 것을 포기한다.
-실제로 419건에서 그렇게 됐다.
+A wrong guess sends the user in the wrong direction. If we wrongly guess that something cannot be fixed, the user
+gives up on a one-minute fix. This really happened in 419 cases.
 
-판단이 필요하면 재료를 주고 결론은 사용자가 내게 하라.
-숫자를 담아라 — 0개와 여러 개는 원인이 다르고, 그 구분은 우리가 아니라
-사용자만 할 수 있다.
+Give the material and let the user conclude. Include numbers. Zero matches and several matches have different causes, and only the
+user can tell which one applies.
 
-### 드러낼 것 (가치 순)
+### What to expose, most valuable first
 
-1. **Deps/Effects** — 읽는 외부 상태, 발생시키는 이벤트, 요구되는 호출 순서,
-   **소유권(누가 해제하는가)**. 본문만 봐서는 알 수 없다. 이 레포에서 가장 가치가 높다
-2. **Purpose** — 코드가 보여줄 수 없는 "왜"
-3. **Ensures** — 자명하지 않은 사후조건만
-4. **Requires** — 호출자가 지켜야 하는 암묵적 사전조건만. strict가 대부분을
-   타입으로 잡으므로 드물어야 한다
+1. **Deps/Effects:** external state that is read, events that are raised, the required call order, and
+   **ownership (who disposes it)**. The body alone cannot show this. It has the highest value in this repository.
+2. **Purpose:** the "why" that code cannot show.
+3. **Ensures:** only postconditions that are not self-evident.
+4. **Requires:** only implicit preconditions that the caller must meet. These should be rare, because strict mode
+   catches most of them as types.
 
-### 순수성 — 이 레포에서는 방향이 반대다
+### Purity points the other way here
 
-코어는 파싱·캐스케이드가 다수라 순수가 기본값이었다. **이 레포는 반대다.**
-파일 I/O, VSCode API, webview 수명주기 — 거의 전부가 불순하다.
-"순수하게 써라"는 여기서 지킬 수 없는 규칙이므로 적용하지 않는다.
+The core is mostly parsing and cascade, so pure is its default. **This repository is the opposite.**
+File I/O, the VS Code API and the webview lifecycle are almost all impure. "Write pure functions" cannot be followed here, so it does not apply.
 
-대신 이렇게 뒤집어 쓴다.
+Read it the other way round: **needing a pure function is usually a bad sign.**
+The extension is wiring, not calculation. If a function has collected enough logic to need a unit test, first ask
+**whether the core should do it.** It is often a sign that absolute rule 1 is being broken.
 
-**순수 함수가 필요해졌다는 것은 대체로 나쁜 신호다.**
-확장은 배선이지 계산이 아니다. 단위 테스트가 필요할 만큼 로직이 쌓인 함수가
-생겼다면, 먼저 물어라 — **이거 코어가 해야 하는 일 아닌가?**
-절대 규칙 1 위반의 징후일 때가 많다.
+Little pure logic is justified. Accepted so far:
 
-정당한 순수 로직은 좁다. 지금까지 정당하다고 판단된 것:
+- The import prefetch loop (`src/preview/imports.ts`). It uses the core's `parse` as a tool and does not calculate style meaning.
+- Path and GUID resolution, with the file system lookup passed in as an argument.
+- Building the CSP string.
+- Splitting diagnostics into items and grouping them by what the user can do. The core's words stay. Only the display unit is calculated.
+- Flattening three sources of warnings into display rows. The warnings are not interpreted or changed.
 
-- 임포트 프리페치 루프 (`src/preview/imports.ts`) — 코어의 `parse`를 도구로 쓸 뿐,
-  스타일 의미를 계산하지 않는다
-- 경로·GUID 해석 — 파일시스템 조회를 인자로 받아 분리
-- CSP 문자열 조립
-- 진단 항목화·사용자 행동별 분류 — 코어 문구는 보존하고 표시 단위만 계산
-- 세 경고 출처를 표시용 줄 데이터로 평탄화 — 경고를 해석하거나 바꾸지 않는다
+Report and get approval before you add an item to this list.
 
-이 목록에 새 항목을 추가하려면 보고하고 승인받아라.
+### Ownership is the main risk here
 
-### 소유권 — 이 레포의 1급 위험
+`Disposable` takes the place that Yoga nodes have in the core. It fails in the same way: nothing reclaims it
+automatically, the code does not show who disposes it, and a leak is not visible at once.
 
-코어에서 GC되지 않는 Yoga 노드가 차지하던 자리를, 여기서는 `Disposable`이
-차지한다. 실패 형태가 같다 — 자동으로 회수되지 않고, 코드만 봐서는 누가
-해제하는지 안 보이며, 새어도 즉시 티가 나지 않는다.
+Where you create a `Disposable`, **always write who disposes it.** This covers the webview panel, `FileSystemWatcher`,
+the `onDidReceiveMessage` listener, the `onDidChangeConfiguration` subscription and `registerCommand`.
 
-`Disposable`을 만드는 곳에는 **누가 해제하는지 반드시 적는다.**
-대상: webview 패널, `FileSystemWatcher`, `onDidReceiveMessage` 리스너,
-`onDidChangeConfiguration` 구독, `registerCommand`.
+A watcher that outlives its panel sends a message to a dead webview each time a file changes. No exception appears.
+It is **silently wrong**, the failure this repository guards against most.
 
-패널이 닫힌 뒤에도 살아 있는 감시자는 파일이 바뀔 때마다 죽은 webview에
-메시지를 보낸다. 예외는 나지 않는다. **조용히 틀리는 것**이고, 이 레포가
-가장 경계하는 실패 형태다.
+### Give the reason: core contracts and VS Code limits
 
-### 근거를 밝힌다 — 코어 계약과 VSCode 제약
-
-임의로 보이지만 실은 강제된 선택에는 근거를 남긴다. 이게 없으면 다음 사람이
-"더 간단히 할 수 있는데"라고 판단해 되돌린다.
+Some choices look arbitrary but are forced. Leave the reason, or the next person will decide that it can be simpler and undo it.
 
 ```ts
 // core: resolveImport is synchronous — the map must be complete before render.
 // vscode: webview has no filesystem; this cannot become a lazy read.
 ```
 
-USS 고유 동작을 근거로 무언가를 쓰고 있다면, 그 사실 자체를 먼저 의심하라.
-이 레포에 USS 의미론이 들어올 자리는 거의 없다. 정말 필요하면 코어 문서의
-절을 인용하되, 보고 항목에도 적어라.
+If you are writing something that rests on USS behavior, question that first. There is almost no place for USS semantics
+in this repository. If it is really needed, cite the section of the core document and mention it in your report.
 
-### 헤더 형식 (함수마다 선택, 쓸 때는 고정)
+### Header format (optional for each function, fixed when used)
 
-TypeScript이므로 `///`가 아니라 JSDoc을 쓴다 — `///`는 TS에서 triple-slash
-지시자라 의미가 충돌한다.
+Use JSDoc, not `///`. In TypeScript, `///` is a triple-slash directive.
 
 ```ts
 /**
- * Purpose:      자명하지 않은 의도
- * Deps/Effects: 읽는 상태 / 이벤트 / 호출 순서 / 소유권
- * Ensures:      자명하지 않은 사후조건
- * Requires:     암묵적 사전조건
+ * Purpose:      intent that is not self-evident
+ * Deps/Effects: state that is read / events / call order / ownership
+ * Ensures:      postconditions that are not self-evident
+ * Requires:     implicit preconditions
  */
 ```
 
-쓸 때는 이 이름을 이 순서로 쓴다. 읽는 쪽이 어디를 볼지 학습하게 하기 위해서다.
-기존 파일들이 이미 이 형식을 쓰고 있으니 그것을 따르라.
+Use these names in this order, so that readers learn where to look. The existing files already use this format.
 
-### 조용히 어긋날 수 있는 계약은 묶어둔다
+### Tie down contracts that can drift silently
 
-이 레포에서 조용히 갈라지는 계약은 둘이다.
+Two contracts in this repository can drift without a sign.
 
-1. **호스트 ↔ webview 메시지** — 양쪽이 다른 번들이라 런타임에 타입이 없다.
-   `src/preview/protocol.ts`의 타입을 양쪽이 공유하는 것으로 강제하고,
-   메시지를 손으로 만드는 코드를 두지 마라
-2. **CSP 문자열** — 틀리면 증상이 "빈 화면"이라 원인이 안 보인다.
-   `src/preview/csp.ts` 밖에서 CSP를 조립하지 마라
+1. **Messages between the host and the webview.** They are separate bundles, so there are no types at run time.
+   Both sides must share the types in `src/preview/protocol.ts`. Do not build messages by hand.
+2. **The CSP string.** A mistake shows as an empty screen that hides the cause.
+   Do not build a CSP outside `src/preview/csp.ts`.
 
-### 하지 않는다
+### What we do not do
 
-- 코드가 이미 명백히 보여주는 것을 다시 쓰지 않는다
-- 전체 설계를 함수 헤더에 넣지 않는다. 그건 architecture 문서 소관이다
-- 주석으로 규칙을 지키게 하려 하지 않는다. **타입이나 테스트로 강제할 수 있으면
-  그쪽을 쓴다.** 이 레포에 그 전례가 셋 있다 — 상태 맵의 필수 인자,
-  자기참조 CI 검사, 규칙 파일 중복 검사
+- We do not restate what the code clearly shows.
+- We do not put the whole design in a function header.
+- We do not rely on comments to enforce a rule. **If a type or a test can enforce it, use that.** There are three examples here:
+  the required state map argument, the self-reference check in CI and the rule file check.
 
-## ponytail 예외 — 지우면 안 되는 것 3가지
+## The three exceptions that must stay
 
-이 레포는 ponytail 원칙에 맞다. 확장은 얇을수록 좋고, 대부분의 추상화는
-불필요하다. 사다리를 그대로 적용하라.
+The extension is better when it is thin, and most abstractions are unnecessary.
+**These three are intentional and are not candidates for removal.** They look like things you will never need, and that is expected.
 
-**다만 아래 셋은 의도적으로 남긴 것이며 삭제 대상이 아니다.** YAGNI로 보이는
-것이 정상이고, 그렇게 보이도록 만들어진 것이다.
+### Exception 1: the state arguments
 
-### 예외 1 — 상태 인자 (항상 빈 배열·맵)
+The call to the core takes an array of pseudo-classes for all elements (`activeStates`) and a map of states for each USS selector (`states`).
+The toolbar sets `activeStates`. `states` stays an empty map until v1.1, because it has no UI.
 
-코어 호출부는 모든 요소에 적용할 pseudo-class 배열(`activeStates`)과 USS
-셀렉터별 상태 맵(`states`)을 인자로 받는다. Step 2에서는 각각 빈 배열과 빈 맵을
-넘긴다. UI가 없기 때문이다. `activeStates` 체크박스는 Step 7에서 붙이고,
-`states`는 v1.1까지 빈 맵을 유지한다.
+The core already has the state feature, decided with cases in its first milestone. Only the UI is missing. Without the wiring,
+v1.1 would have to design again what to send to the webview and how.
 
-지우면 안 되는 이유: 코어에는 상태 기능이 이미 완성돼 있고(S1에서 케이스로
-판정 완료), 없는 건 UI뿐이다. v1.1에서 UI를 붙일 때 배선이 없으면
-"webview로 무엇을 어떻게 보내나"를 처음부터 다시 설계하게 된다.
+The core has settled the key format of `states`: a USS selector. Only the way to enter a selector is open. Both arguments are
+**required, not optional (`?`)**. The caller has to pass an empty map explicitly, so that a reader asks why it is empty. Making a required argument
+optional breaks this rule in the same way as deleting it.
 
-`states`의 키 형식은 코어가 이미 USS 셀렉터로 정했다. 미정인 것은 셀렉터 입력
-UX뿐이다. 두 인자는 **선택적(`?`)이 아니라 필수**로 선언한다. 호출부가 명시적으로
-빈 배열과 빈 맵을 넘기게 만들어, 코드를 읽는 사람이 "왜 비어 있지?"를 반드시
-묻게 하기 위함이다. 필수를 선택적으로 바꾸는 것도 삭제와 같은 위반이다.
+This opens again when the way to enter a selector is decided.
 
-재개 조건: 셀렉터 입력 UX가 정해지면.
+### Exception 2: the diagnostics panel
 
-### 예외 2 — 진단 패널
+Diagnostics are not an extra. **They are what makes partial coverage acceptable.**
+This extension can draw only a part of UXML. If it does not say what it could not draw, users take a wrong picture for a right one.
+We decline proposals to simplify the panel because "there are no warnings anyway".
 
-진단은 부가 기능이 아니다. **부분 커버리지가 성립하기 위한 조건**이다.
-이 확장은 UXML의 일부만 그릴 수 있고, 무엇을 못 그렸는지 말하지 않으면
-사용자가 잘못된 화면을 옳은 것으로 믿는다. "경고가 없으니 간단히 하자"는
-방향의 축소 제안은 반려된다.
+### Exception 3: the self-reference check in CI
 
-### 예외 3 — package.json 자기참조 CI 검사
+A CI step checks that the `name` in `package.json` does not equal the name of any dependency. It defends against something we reproduced, not something we imagined.
 
-`package.json`의 `name`이 `dependencies`의 어떤 이름과도 같지 않은지 검사하는
-CI 단계가 있다. 추측성 방어가 아니라 재현된 사실에 대한 방어다.
+When a package has an `exports` field, Node lets it import itself by its own name. If this extension were named `uxml-preview`,
+`import 'uxml-preview'` would **silently resolve to the extension itself**, not to the core. There is no error and no warning. An experiment confirmed it.
+Today there is no `exports` field, so nothing happens. It breaks the moment someone adds one.
 
-Node는 패키지에 `exports` 필드가 있으면 자기 이름으로 자기를 import한다.
-확장 이름이 `uxml-preview`였다면 `import 'uxml-preview'`가 코어가 아니라
-**자기 자신으로 조용히 해석된다.** 에러도 경고도 나지 않는다. 실험으로
-확인됐다. 지금은 `exports`가 없어서 안 걸리지만, 누가 추가하는 순간 터진다.
+## How we work
 
-## 작업 계약
+### One step at a time
 
-### 한 번에 스텝 하나
+**Do not widen the scope of the task yourself**, even when the next step looks obvious. "While I am here" is the most common failure in
+this repository. If you find something outside the scope, report it and do not fix it.
 
-작업은 Step 단위로 주어진다. **주어진 Step의 범위를 스스로 넓히지 마라.**
-다음 Step이 명백해 보여도 손대지 않는다. "이왕 하는 김에"가 이 레포에서
-가장 흔한 실패다.
+### Write a case with expected values before the implementation
 
-범위 밖에서 고쳐야 할 것을 발견하면 고치지 말고 보고 항목에 적어라.
+If you look at the implementation first, the case declares your own implementation correct.
+Do not change an expected value that already exists. When a test does not pass, the implementation is wrong, not the expectation.
+If you think the expectation is wrong, **report it and do not change it.**
 
-### 기대값이 걸린 케이스는 구현보다 먼저 쓴다
+A test whose header says "do not edit the expectations" (in Korean, "구현에 맞춰 기대값을 고치지 말 것") is pinned. Do not edit it.
 
-구현을 보고 케이스를 쓰면 자기 구현을 정답으로 만든다.
-기대값이 이미 주어진 경우 그 값을 바꾸지 마라. 통과하지 않으면 구현이 틀린
-것이지 기대값이 틀린 것이 아니다. 기대값이 틀렸다고 판단되면 **바꾸지 말고
-보고**하라.
+### Confirm with a mutation what a test catches
 
-머리말에 "구현에 맞춰 기대값을 고치지 말 것"(영문 "do not edit the
-expectations")이 적힌 테스트는 고정 테스트다. 고정 테스트를 수정하지
-않는다. 기대값이 틀렸다고 보면 근거와 함께 보고만 한다.
+After you write a test, revert the implementation on purpose and confirm that the test fails.
+If it still passes, the test proves nothing.
 
-### 테스트가 무엇을 잡는지 변이로 확인한다
+### Write completion conditions as checks
 
-테스트를 새로 썼으면, 구현을 일부러 되돌려 그 테스트가 실패하는지 확인하라.
-되돌렸는데 통과하면 그 테스트는 아무것도 증명하지 않는다.
+Do not write what will work. Write what proves it. A condition without a check behind it is a hope.
+We once used "warnings appear in the list" as a condition, and it passed while the webview had no test coverage at all.
 
-### 완료 조건은 검증 층으로 쓴다
+### Suspect the measuring tool first
 
-완료 조건은 무엇이 되는지가 아니라 무엇이 그것을 증명하는지로 쓴다.
-증명할 층이 없는 조건은 조건이 아니라 희망이다.
-Step 2에서 "경고가 목록에 보인다"를 조건으로 썼고, webview 커버리지가
-0인 채로 통과했다.
+When a result looks strange, check the tool before the code. In this project, one patch ran four times because a shell
+substitution did not work, and a duplicate key in a dump once hid the answer. The tool has often been the cause.
 
-### 계측기를 먼저 의심하라
+### Stop rule
 
-결과가 이상하면 코드보다 도구를 먼저 검사하라. 이 프로젝트는 셸 치환이 안 먹어
-같은 패치를 네 번 돌린 적이 있고, 덤프의 중복 키가 눈을 가린 적이 있다.
-"이상한 결과"의 원인이 계측기였던 비율이 낮지 않다.
+**If you tried three approaches to one problem and none worked, stop and report.** Do not try a fourth. This is a limit on cost, not giving up.
 
-### 정지 규칙
+Before you count to three, ask whether the attempts were really different. Three ways of quoting a string are one attempt.
+If you are stuck in one direction, change direction. If you cannot, that is what you report.
 
-**같은 문제에 접근을 3번 바꿔 시도했는데 안 되면 멈추고 보고하라.**
-4번째를 시도하지 마라. 포기가 아니라 비용 상한이다.
+Report three things: the three approaches, how each one failed, and which layer blocks you (extension, core, VS Code API or measuring tool).
 
-세 번을 세기 전에 물어라 — 이 시도들이 서로 다른 축인가.
-인용 방식을 세 번 바꾼 것은 세 번이 아니라 한 번이다.
-같은 축에서 막혔으면 축을 바꿔라. 축을 못 바꾸겠으면 그것이 보고할 내용이다.
+### A release comes from a commit
 
-보고에는 세 가지를 적는다: 시도한 접근 3개, 각각이 어떻게 실패했는지,
-막힌 지점이 어느 층인지(확장 / 코어 / VSCode API / 계측기).
+Commit the working tree before you package. A package built from staged files matches no commit, and after publishing nobody can
+tell what it was built from.
 
-### 배포는 커밋에서 나온다
+0.2.0 went out that way. A registry does not allow the same version again, so we could not undo it. The best we could do was commit afterwards and compare.
 
-패키징 전에 작업 트리가 커밋돼 있어야 한다. 스테이지 상태에서 만든
-산출물은 어느 커밋에도 대응하지 않고, 배포된 뒤에는 무엇으로 만들었는지
-되짚을 수 없다.
-
-0.2.0이 그렇게 나갔다. 레지스트리는 재게시를 막으므로 되돌릴 수 없었고,
-사후에 커밋해 대조하는 것이 최선이었다.
-
-릴리스 순서: 버전·문서 갱신 → **커밋** → 태그 → 패키징 → 검증 → 배포.
+Release order: update the version and documents, **commit**, tag, package, verify, publish.

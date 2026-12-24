@@ -69,7 +69,7 @@ npm run build
 - Say why the change is needed and what you did not check. If you tried it in VS Code, say on which system.
 - In commit messages, explain why. The diff already shows what.
 - AI tools are welcome. If you used them, say so. `AGENTS.md` holds the rules for coding agents, and
-  most tools read it on their own. It is in Korean, but this guide covers what a contributor needs.
+  most tools read it on their own.
 - A sign-off (`git commit -s`) is recommended, not required.
 - Contributions use the repository license (Apache-2.0).
 

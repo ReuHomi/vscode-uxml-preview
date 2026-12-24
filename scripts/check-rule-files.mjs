@@ -17,7 +17,7 @@ const problems = [];
 if (claude.trim() !== '@AGENTS.md') problems.push('CLAUDE.md must hold only the line @AGENTS.md');
 
 // The sections that carry rules must stay in AGENTS.md.
-const owned = ['## 절대 규칙', '## 렌더가 틀려 보일 때', '## ponytail 예외 — 지우면 안 되는 것 3가지', '## 코드 규약', '## 작업 방식', '## 릴리스'];
+const owned = ['## Absolute rules', '## When the render looks wrong', '## Three exceptions that must stay', '## Code conventions', '## Working here', '## Release'];
 for (const h of owned) {
   if (!agentLines.includes(h)) problems.push(`AGENTS.md is missing: ${h}`);
 }
