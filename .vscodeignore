@@ -13,6 +13,8 @@ vitest.config.ts
 esbuild.mjs
 AGENTS.md
 CLAUDE.md
+CONTRIBUTING.md
+docs/code-conventions.md
 **/*.map
 docs/media/**
 tools/**
