@@ -1,10 +1,10 @@
 /**
  * Keeps AGENTS.md the single copy of the rules.
  *
- * CLAUDE.md exists because Claude Code reads that filename and Codex reads
- * AGENTS.md. Two copies of the same rules drift; this repo has already watched
- * one number drift across six files. CLAUDE.md may hold role assignment only,
- * and must point at AGENTS.md.
+ * CLAUDE.md exists because some Claude Code sessions do not read AGENTS.md on
+ * their own. Two copies of the same rules drift; this repo has already watched
+ * one number drift across six files. So CLAUDE.md holds the import and nothing
+ * else.
  */
 import { readFileSync } from 'node:fs';
 
@@ -14,12 +14,11 @@ const agents = read('AGENTS.md');
 const agentLines = agents.split(/\r?\n/);
 
 const problems = [];
-if (!/AGENTS\.md/.test(claude)) problems.push('CLAUDE.md does not point at AGENTS.md');
+if (claude.trim() !== '@AGENTS.md') problems.push('CLAUDE.md must hold only the line @AGENTS.md');
 
-// Headings that carry rules must live in exactly one file.
-const owned = ['## 절대 규칙', '## ponytail 예외 — 지우면 안 되는 것 3가지', '## 작업 계약', '## 렌더가 틀려 보일 때', '## 코드 규약 — LCC (Local Contract Coding)', '### 진단은 우리가 한 일을 말한다', '### 배포는 커밋에서 나온다'];
+// The sections that carry rules must stay in AGENTS.md.
+const owned = ['## 절대 규칙', '## 렌더가 틀려 보일 때', '## ponytail 예외 — 지우면 안 되는 것 3가지', '## 코드 규약', '## 작업 방식', '## 릴리스'];
 for (const h of owned) {
-  if (claude.includes(h)) problems.push(`CLAUDE.md duplicates a rule section: ${h}`);
   if (!agentLines.includes(h)) problems.push(`AGENTS.md is missing: ${h}`);
 }
 
