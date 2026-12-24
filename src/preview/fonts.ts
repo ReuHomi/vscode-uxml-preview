@@ -1,16 +1,10 @@
 import path from 'node:path';
-import { buildGuidIndex, readFontAsset } from 'uxml-preview/unity-project';
-import type { GuidIndex } from 'uxml-preview/unity-project';
+import { readFontAsset } from 'uxml-preview/unity-project';
+import { guidIndexFor, resourceIndexFor, resourceName, type AssetIndexCache } from './asset-index';
+import type { AssetRoundTrip, ResolvedAsset } from './assets';
 import {
-  buildResourceIndex,
-  resourceName,
-  type AssetIndexCache,
-  type AssetRoundTrip,
-  type ResolvedAsset,
-} from './assets';
-import {
+  assetDiagnostic,
   assetKey,
-  type AssetDiagnostic,
   type AssetReference,
   type FontResolution,
   type RenderRequest,
@@ -52,18 +46,6 @@ function isTtc(filePath: string): boolean {
   return path.extname(filePath).toLowerCase() === TTC_EXTENSION;
 }
 
-function diagnostic(kind: AssetDiagnostic['kind'], message: string, assetPath?: string): AssetDiagnostic {
-  return { source: 'host', kind, message, ...(assetPath === undefined ? {} : { path: assetPath }) };
-}
-
-async function guidIndex(options: FontResolutionOptions): Promise<GuidIndex> {
-  if (options.cache.guidProjectRoot !== options.projectRoot || options.cache.guidIndex === undefined) {
-    options.cache.guidProjectRoot = options.projectRoot;
-    options.cache.guidIndex = buildGuidIndex(options.projectRoot);
-  }
-  return options.cache.guidIndex;
-}
-
 async function resolveFontAsset(filePath: string, options: FontResolutionOptions): Promise<{ font?: FontFile & { faceInfo: NonNullable<FontFile['faceInfo']> }; failure?: FontFailure }> {
   let source: string;
   try {
@@ -85,7 +67,7 @@ async function resolveFontAsset(filePath: string, options: FontResolutionOptions
     return { failure: { kind: 'font-unresolved', message: `Font asset ${filePath} has no source font reference.` } };
   }
 
-  const sourcePath = (await guidIndex(options)).get(parsed.sourceFontGuid);
+  const sourcePath = (await guidIndexFor(options.cache, options.projectRoot)).index.get(parsed.sourceFontGuid);
   if (sourcePath === null) {
     return {
       failure: {
@@ -114,11 +96,7 @@ async function resolveFontAsset(filePath: string, options: FontResolutionOptions
 }
 
 async function resolveResourceFont(reference: string, options: FontResolutionOptions): Promise<FontLookup> {
-  if (options.cache.resourceProjectRoot !== options.projectRoot || options.cache.resourceIndex === undefined) {
-    options.cache.resourceProjectRoot = options.projectRoot;
-    options.cache.resourceIndex = buildResourceIndex(options.projectRoot);
-  }
-  const index = await options.cache.resourceIndex;
+  const index = await resourceIndexFor(options.cache, options.projectRoot);
   const candidates = index.assets.get(resourceName(reference)) ?? [];
   const paths = candidates.map(({ filePath }) => filePath);
   let failure: FontFailure | undefined;
@@ -181,7 +159,7 @@ export async function resolveFontRoundTrip(
       font = lookup.font;
       failure = lookup.failure;
       if (font !== null && lookup.candidates.length > 1) {
-        diagnostics.push(diagnostic(
+        diagnostics.push(assetDiagnostic(
           'resource-ambiguous',
           `Font resource('${reference.path}') matched multiple project Resources assets. Selected ${lookup.selected ?? font.filePath}. Candidates: ${lookup.candidates.join(', ')}`,
           reference.path,
@@ -205,13 +183,13 @@ export async function resolveFontRoundTrip(
       }
     }
     if (font === null) {
-      if (failure !== undefined) diagnostics.push(diagnostic(failure.kind, failure.message, reference.path));
+      if (failure !== undefined) diagnostics.push(assetDiagnostic(failure.kind, failure.message, reference.path));
       continue;
     }
 
     const resolved = await options.resolveIndexedPath(font.filePath);
     if (resolved === null) {
-      diagnostics.push(diagnostic('font-unresolved', `Font file ${font.filePath} could not be opened.`, reference.path));
+      diagnostics.push(assetDiagnostic('font-unresolved', `Font file ${font.filePath} could not be opened.`, reference.path));
       continue;
     }
     fonts[key] = {

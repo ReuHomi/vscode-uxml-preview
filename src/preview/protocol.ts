@@ -99,6 +99,15 @@ export interface AssetDiagnostic {
   readonly form?: AssetForm;
 }
 
+export function assetDiagnostic(
+  kind: AssetDiagnostic['kind'],
+  message: string,
+  path?: string,
+  form?: AssetForm,
+): AssetDiagnostic {
+  return { source: 'host', kind, message, ...(path === undefined ? {} : { path }), ...(form === undefined ? {} : { form }) };
+}
+
 export interface ImportDiagnostic {
   readonly source: 'host';
   readonly kind: 'import-base-ambiguous';
