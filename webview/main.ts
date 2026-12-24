@@ -3,15 +3,10 @@
  * Ensures:  both resolver hooks are pure lookups — nothing here waits on I/O.
  */
 import { loadLayoutEngine, parse, render } from 'uxml-preview';
-import type { RenderResult, SourceRef, UxmlDocument, Warning } from 'uxml-preview';
-import { assetKey, importKey, type AssetDiagnostic, type AssetReference, type FontResolution, type HostDiagnostic, type HostMessage, type RenderRequest, type Reveal, type WebviewMessage } from '../src/preview/protocol';
-import {
-  diagnosticGroups,
-  warningLines,
-  type DiagnosticItem,
-  type DivergenceLine,
-  type WarningLine,
-} from './warnings';
+import type { RenderResult, Warning } from 'uxml-preview';
+import { assetKey, importKey, type AssetDiagnostic, type AssetReference, type FontResolution, type HostMessage, type RenderRequest, type Reveal, type WebviewMessage } from '../src/preview/protocol';
+import { diagnosticsView } from './diagnostics-view';
+import { warningLines } from './warnings';
 
 declare function acquireVsCodeApi(): { postMessage(msg: WebviewMessage): void };
 const vscode = acquireVsCodeApi();
@@ -52,190 +47,6 @@ function ensureFont(font: FontResolution): Promise<void> {
 let current: RenderResult | undefined;
 let lastRequest: RenderRequest | undefined;
 
-function warningLocation(at: SourceRef, documentModel: UxmlDocument): string {
-  const source = at.in === 'uxml' ? documentModel.source : documentModel.sheets[at.sheet]?.source;
-  if (source === undefined) return `${at.in} offset ${at.span.start}`;
-  const before = source.slice(0, at.span.start);
-  const line = before.split('\n').length;
-  const column = at.span.start - before.lastIndexOf('\n');
-  return `${at.in === 'uxml' ? 'UXML' : `USS sheet ${at.sheet + 1}`} line ${line}, column ${column}`;
-}
-
-/**
- * Deps/Effects: appends text and click handlers owned by this diagnostic DOM.
- * Ensures:      only entry UXML or a uniquely imported USS URL can be revealed;
- *               warnings with template provenance remain plain text.
- */
-function appendDiagnosticLine(
-  item: HTMLElement,
-  line: WarningLine | DivergenceLine | HostDiagnostic,
-  projectRoot: string,
-  documentModel: UxmlDocument | undefined,
-  imports: RenderRequest['imports'],
-): void {
-  item.append(`${line.source} [${line.kind}] ${line.message}`);
-  if (line.source === 'known-divergence') item.append(` — ${line.detail}`);
-  if ('reason' in line && (line.reason === 'not-uss' || line.reason === 'invalid-value')
-    && line.subject?.kind === 'property' && line.subject.replacements?.length) {
-    item.append(` — ${line.subject.replacements.join(', ')}`);
-  }
-  // Warnings from template stylesheets get no button because the core's at.sheet
-  // numbers sheets in the expanded document with the entry sheets first, so a
-  // template sheet's index runs past the entry model's sheet list. This relies on
-  // the core's internal ordering, not its public contract. The case
-  // "links the entry stylesheet warning but not one from a stylesheet a template brought in"
-  // (commit b60d25b) pins it.
-  if ('at' in line && line.at !== undefined && documentModel !== undefined) {
-    const at = line.at;
-    let url: string | null | undefined;
-    if (at.in === 'uxml') {
-      if (line.sourceDocument == null) url = null;
-    } else {
-      const sheet = documentModel.sheets[at.sheet];
-      if (sheet !== undefined && typeof sheet.origin === 'string'
-        && imports.filter((entry) => entry.url === sheet.origin).length === 1) {
-        url = sheet.origin;
-      }
-    }
-    if (url !== undefined) {
-      const message: Reveal = { type: 'reveal', url, offset: at.span.start };
-      const link = document.createElement('button');
-      link.type = 'button';
-      link.dataset.reveal = '';
-      link.textContent = 'Show source';
-      link.addEventListener('click', () => vscode.postMessage(message));
-      item.append(' ', link);
-    }
-  }
-  if ('sourceDocument' in line && typeof line.sourceDocument === 'string' && line.sourceDocument !== '') {
-    const source = document.createElement('div');
-    source.className = 'host-context source-document';
-    source.textContent = `source: ${line.sourceDocument}`;
-    item.append(source);
-  }
-  if (line.source !== 'known-divergence') {
-    let context: string | undefined;
-    if (line.kind === 'import-unresolved' || line.kind === 'asset-unresolved') {
-      context = projectRoot === ''
-        ? 'host: uxmlPreview.projectRoot is empty. Set it in Settings to the Unity project root.'
-        : `host: uxmlPreview.projectRoot = ${projectRoot}`;
-    } else if (line.kind === 'malformed' && 'at' in line && line.at !== undefined && documentModel !== undefined) {
-      context = `host: ${warningLocation(line.at, documentModel)}`;
-    }
-    if (context !== undefined) {
-      const host = document.createElement('div');
-      host.className = 'host-context';
-      host.textContent = context;
-      item.append(host);
-    }
-  }
-}
-
-function diagnosticItem(
-  line: WarningLine | DivergenceLine | HostDiagnostic,
-  projectRoot: string,
-  documentModel: UxmlDocument | undefined,
-  imports: RenderRequest['imports'],
-): HTMLLIElement {
-  const item = document.createElement('li');
-  appendDiagnosticLine(item, line, projectRoot, documentModel, imports);
-  return item;
-}
-
-function actionableItem(
-  item: DiagnosticItem,
-  projectRoot: string,
-  documentModel: UxmlDocument | undefined,
-  imports: RenderRequest['imports'],
-): HTMLLIElement {
-  const [primary, ...context] = item.lines;
-  const element = diagnosticItem(primary!, projectRoot, documentModel, imports);
-  for (const line of context) {
-    const host = document.createElement('div');
-    host.className = 'host-context';
-    appendDiagnosticLine(host, line, projectRoot, documentModel, imports);
-    element.append(host);
-  }
-  if (item.occurrences > 1) {
-    const count = document.createElement('div');
-    count.className = 'host-context';
-    count.textContent = `host: referenced in ${item.occurrences} places`;
-    element.append(count);
-  }
-  return element;
-}
-
-function showDiagnostics(
-  lines: readonly WarningLine[],
-  projectRoot: string,
-  hostDiagnostics: readonly HostDiagnostic[] = [],
-  documentModel?: UxmlDocument,
-  failure?: string,
-  canvas?: { readonly width: number; readonly height: number },
-  imports: RenderRequest['imports'] = [],
-  projectRootNote?: string,
-): void {
-  const groups = diagnosticGroups(lines, hostDiagnostics);
-  const issueCount = groups.A.length
-    + groups.C.filter(({ source }) => source !== 'known-divergence').length
-    + (failure === undefined ? 0 : 1);
-  const coverageCount = groups.B.length;
-  const outer = document.createElement('details');
-  outer.open = issueCount > 0 || groups.layoutMayDiffer;
-  const summary = document.createElement('summary');
-  const divergenceCount = groups.C.filter(({ source }) => source === 'known-divergence').length;
-  const prefix = canvas === undefined ? '' : `${canvas.width} × ${canvas.height} · `;
-  const coverageLabel = `${coverageCount} ${coverageCount === 1 ? 'coverage note' : 'coverage notes'}`;
-  summary.textContent = issueCount > 0
-    ? `${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}${coverageCount > 0 ? ` · ${coverageLabel}` : ''}`
-    : `${prefix}${coverageLabel} · ${divergenceCount} known divergences`;
-  outer.append(summary);
-  if (projectRootNote !== undefined) {
-    const note = document.createElement('p');
-    note.dataset.projectRootNote = '';
-    note.textContent = projectRootNote;
-    outer.append(note);
-  }
-  if (groups.layoutMayDiffer) {
-    const notice = document.createElement('p');
-    notice.dataset.layoutNotice = '';
-    notice.textContent = "this preview's coordinates may differ from Unity's";
-    outer.append(notice);
-  }
-
-  const definitions = [
-    ['A', 'Fixable', groups.A],
-    ['B', 'Coverage notes', groups.B],
-    ['C', 'Renderer differences from Unity', groups.C],
-    ['D', 'Notes', groups.D],
-  ] as const;
-  for (const [key, label, group] of definitions) {
-    const count = group.length + (key === 'A' && failure !== undefined ? 1 : 0);
-    if (key !== 'C' && count === 0) continue;
-    const section = document.createElement('details');
-    section.dataset.group = key;
-    section.open = key === 'A';
-    const heading = document.createElement('summary');
-    heading.textContent = `${label} (${count})`;
-    const list = document.createElement('ul');
-    if (key === 'A' && failure !== undefined) {
-      const item = document.createElement('li');
-      item.className = 'render-error';
-      item.textContent = `host [render-error] ${failure}`;
-      list.append(item);
-    }
-    if (key === 'A') {
-      list.append(...groups.A.map((item) => actionableItem(item, projectRoot, documentModel, imports)));
-    } else {
-      const linesInGroup = key === 'B' ? groups.B : key === 'C' ? groups.C : groups.D;
-      list.append(...linesInGroup.map((line) => diagnosticItem(line, projectRoot, documentModel, imports)));
-    }
-    section.append(heading, list);
-    outer.append(section);
-  }
-  warningPanel.replaceChildren(outer);
-}
-
 function markUnsupportedControls(warnings: readonly Warning[], result: RenderResult): void {
   const markers: Array<{ left: number; top: number; element: HTMLElement; count: number }> = [];
   for (const warning of warnings) {
@@ -268,6 +79,16 @@ function clearRender(): void {
   current?.dispose();
   current = undefined;
   container.replaceChildren();
+}
+
+const reveal = (message: Reveal): void => vscode.postMessage(message);
+
+/** Deps/Effects: clears the render; a stale picture next to an error would look current. */
+function showFailure(failure: string): void {
+  clearRender();
+  warningPanel.replaceChildren(diagnosticsView({
+    lines: [], hostDiagnostics: [], projectRoot: '', imports: [], failure, reveal,
+  }));
 }
 
 /**
@@ -336,16 +157,16 @@ async function renderMessage(msg: HostMessage): Promise<void> {
   container.dataset.theme = result.theme;
 
   markUnsupportedControls(result.warnings, result);
-  showDiagnostics(
-    warningLines(documentModel.warnings, result.warnings, msg.unresolvedImports, [...assetMisses.values()]),
-    msg.projectRoot,
-    [...msg.importDiagnostics, ...msg.assetDiagnostics, ...fontDiagnostics],
+  warningPanel.replaceChildren(diagnosticsView({
+    lines: warningLines(documentModel.warnings, result.warnings, msg.unresolvedImports, [...assetMisses.values()]),
+    hostDiagnostics: [...msg.importDiagnostics, ...msg.assetDiagnostics, ...fontDiagnostics],
+    projectRoot: msg.projectRoot,
     documentModel,
-    undefined,
+    imports: msg.imports,
     canvas,
-    msg.imports,
-    msg.projectRootNote,
-  );
+    projectRootNote: msg.projectRootNote,
+    reveal,
+  }));
 
   if (!msg.assetsResolved || !msg.fontsResolved) {
     vscode.postMessage({
@@ -420,14 +241,12 @@ window.addEventListener('resize', () => {
 window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   const msg = event.data;
   if (msg.type === 'render-error') {
-    clearRender();
-    showDiagnostics([], '', [], undefined, msg.message);
+    showFailure(msg.message);
     return;
   }
   void renderMessage(msg).catch((error: unknown) => {
     console.error(error);
-    clearRender();
-    showDiagnostics([], '', [], undefined, error instanceof Error ? error.message : String(error));
+    showFailure(error instanceof Error ? error.message : String(error));
   });
 });
 
