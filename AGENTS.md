@@ -76,7 +76,7 @@ Do not change the extension ID `reuhomi.vscode-uxml-preview`, the settings `uxml
 ## Working here
 
 - Reply in the language of the user.
-- Write rules and contributor documents in English. When you edit another document, keep its language.
+- Write documents, records and new log entries in English. Do not translate old log entries.
 - Change only what the task asks for. Report other problems and do not fix them.
 - Write expected values before the implementation. Break the implementation and confirm that a new test fails.
 - A test is pinned when its header says "do not edit the expectations" or "구현에 맞춰 기대값을 고치지 말 것". Do not edit it. If you think it is wrong, report the evidence.
